@@ -1,0 +1,798 @@
+# Jan 2024
+
+@ 3244-292
+title: Kill a process using over 90% CPU
+topic: 3d
+marks: 6
+answer: A
+commands: ps awk xargs kill
+like: 3245-393 3207-401
+
+Select the script to find and kill the process which is consuming more than 90% of the CPU.
+
+Hint:
+```
+$ ps -eo pid,%cpu --sort=-%cpu
+    PID %CPU
+ 243099 88.2
+   9640  7.0
+   9814  3.1
+   2824  2.8
+ 242251  2.4
+   9822  1.2
+   3140  0.7
+   2654  0.7
+   9902  0.6
+```
+- `xargs` is used to pass the stdout of one command as arguments to another command.
+
+A: ps -eo pid,%cpu --sort=-%cpu | awk '$2 > 90 {print $1}' | xargs kill
+B: ps -eo pid,%cpu --sort=-%cpu | awk '$2 < 90 {print $1}' | xargs kill
+C: ps -eo pid,%cpu --sort=-%cpu | awk '$0 > 90 {print $1}' | xargs kill
+D: ps -eo pid,%cpu --sort=-%cpu | awk '$0 < 90 {print $1}' | xargs kill
+
+> The columns are PID and CPU, so the load is `$2` and the number to kill is `$1`. `$2 > 90` picks the busy ones, and `xargs` hands their PIDs to `kill`. B would kill every quiet process instead. `$0` is the whole line and not the CPU value.
+
+@ 3244-293
+title: Copy a file until EOF line
+topic: 6c
+marks: 6
+answer: B
+commands: while read
+like: 3245-394 3001-4
+
+What does the below script do?
+```
+while read -r line; do
+    [ "$line" = EOF ] && break
+    echo $line
+done <file1 >file2
+```
+
+A) Copies the contents of `file1` to `file2`.
+B) Copies the contents of `file1` to `file2` until the line `EOF` is encountered and the line `EOF` is not copied.
+C) Copies the contents of `file1` to `file2` until the line `EOF` is encountered, the line `EOF` is copied.
+D) Copies the contents of `file1` to `file2` until the last occurrence of the line `EOF` is encountered and the line `EOF` is not copied.
+
+> The test stands before the `echo`. When the line is EOF, `break` leaves the loop at once and that line is never written. It happens at the first EOF, so the rest of the file is not even read.
+
+@ 3244-294
+title: Script counting even numbers
+topic: 6c
+marks: 6
+answer: A
+commands: for
+like: 3245-395 2955-24
+
+What does the following script do?
+```
+#!/bin/bash
+
+x=0
+for number in {10..20}; do
+    # The ends of the range are inclusive
+    if ((number % 2 == 0)); then
+        x=$((x + 1))
+    fi
+done
+echo $x
+```
+
+A) Prints the count of even numbers between 10 and 20.
+B) Prints the count of odd numbers between 10 and 20.
+C) Prints the sum of even numbers between 10 and 20.
+D) Prints the sum of odd numbers between 10 and 20.
+
+> Two small details decide it. `% 2 == 0` picks the even numbers, and `x + 1` adds one each time, which is counting. Adding `number` would make a sum. The even numbers from 10 to 20 are 10, 12, 14, 16, 18 and 20, so it prints 6.
+
+@ 3244-295
+title: Order of folders in PATH
+topic: 5a
+marks: 6
+answer: B
+commands: $PATH export
+like: 3245-396 3245-398
+
+**The PATH environment variable:**
+
+- Stores a list of directories separated by colons (":").
+- The shell searches for executable commands in these directories, one by one, in the order they appear in the PATH.
+
+Select the command that does the following:
+
+Here, the script `my-script` is taken as an **example**. If the command `my-script` is run:
+
+1. Check for `my-script` in `~/.local/bin`: if an executable file named `my-script` exists in the `~/.local/bin` directory, run that specific file.
+2. Check for `my-script` in `/opt/extra/bin` (if not found in step 1): if the executable file `my-script` doesn't exist in `~/.local/bin` but exists in `/opt/extra/bin`, run the one from `/opt/extra/bin`.
+3. The same flow should be followed if the command is run from a script.
+
+A: export PATH=/opt/extra/bin:~/.local/bin:$PATH
+B: export PATH=~/.local/bin:/opt/extra/bin:$PATH
+C: PATH=/opt/extra/bin:~/.local/bin:$PATH
+D: PATH=~/.local/bin:/opt/extra/bin:$PATH
+
+> The first match wins, so `~/.local/bin` must stand before `/opt/extra/bin`. That leaves B and D. Point 3 asks that it also works inside scripts, which are child processes, so the variable has to be exported. `$PATH` at the end keeps the directories that were there before.
+
+@ 3244-296
+title: Add a prefix with mv
+topic: 6c
+marks: 6
+answer: A
+commands: for mv
+like: 3245-397
+
+Consider the following shell script:
+```
+# myscript.sh
+for file in *.txt; do
+    echo "Processing $file"
+    mv "$file" "backup_$file"
+done
+```
+What does this script do?
+
+A) Renames all `.txt` files by adding the prefix "backup_" to their names.
+B) Deletes all `.txt` files.
+C) Creates backup copies of all `.txt` files.
+D) Moves all `.txt` files to a backup directory.
+
+> `mv` with a new name in the same place is a rename. After it `notes.txt` is gone and `backup_notes.txt` is there instead. Do not let the word "backup" lead you to C: a copy would need `cp`. There is no slash in the name, so no directory is involved.
+
+@ 3244-297
+title: Variable for the home directory
+topic: 5a
+marks: 6
+answer: A
+commands: $HOME
+
+What environment variable stores the path to the user's home directory?
+
+A: $HOME
+B: $PATH
+C: $USER
+D: $PWD
+
+> `$HOME` is your home directory, the same place as `~`. `$PATH` is the list of directories with commands, `$USER` is your user name, and `$PWD` is where you are right now.
+
+@ 3244-298
+title: Print lines starting with a
+topic: 8b
+marks: 6
+answer: A
+commands: sed
+like: 3207-402 240901-5
+
+You have a file with multiple lines, each containing a word. How would you use `sed` to print only the lines containing words starting with the letter "a"?
+
+A: sed -n '/^a/p' filename
+B: sed -n '/^a$/p' filename
+C: sed '/^a/p' filename
+D: sed '/^a$/ filename
+
+> `^a` is an a at the start of the line, `p` prints, and `-n` keeps the other lines silent. In B the `$` right after the a means that the whole line is just "a". C has no `-n`, so every line is printed and the matching ones appear twice. D has a missing quote and no command.
+
+@ 3244-299
+title: Steps to archive .log files
+topic: 6c
+marks: 8
+answer: C
+commands: find tar
+
+**Arrange the following steps in the correct order to create a bash script that takes a directory as input and recursively searches for all files with a `.log` extension, compressing them into a single `.tar.gz` archive:**
+
+1. Use the `find` command to recursively locate all files with a `.log` extension within the specified directory.
+2. Check if the specified directory exists and is accessible.
+3. Prompt the user to enter the directory path.
+4. Handle errors gracefully, such as displaying an error message for invalid directories.
+5. Check if any `.log` files were found.
+6. Pipe the output of `find` to `tar -czf` to create the archive.
+7. Provide feedback to the user indicating the successful completion of the task.
+
+A) 2 → 1 → 3 → 6 → 5 → 7 → 4
+B) 1 → 2 → 3 → 5 → 6 → 7 → 4
+C) 3 → 2 → 1 → 5 → 6 → 7 → 4
+D) 1 → 3 → 2 → 5 → 6 → 7 → 4
+E) 2 → 1 → 3 → 5 → 6 → 7 → 4
+
+> You cannot check or search a directory before you know which one, so asking for it (3) must come first. Only option C begins with 3. The rest follows naturally: check it, search, see whether something was found, pack it, report success. The error message comes last, in the `else` part.
+
+@ 3244-300
+title: awk script for word frequency
+topic: 9b
+marks: 8
+answer: B
+commands: awk
+like: 3132-28
+
+Which AWK script from the options can count the frequency of each word if executed on a text file?
+
+Note: The text file contains only words separated by spaces.
+
+A: {
+    for (i=1; i<NF; i++) {
+        word_count[$i]++;
+    }
+}
+END {
+    for (word in word_count) {
+        print word, word_count[word];
+    }
+}
+B: {
+    for (i=1; i<=NF; i++) {
+        word_count[$i]++;
+    }
+}
+END {
+    for (word in word_count) {
+        print word, word_count[word];
+    }
+}
+C: {
+    for (i=1; i<=NR; i++) {
+        word_count[$i]++;
+    }
+}
+END {
+    for (word in word_count) {
+        print word, word_count[word];
+    }
+}
+D: {
+    for (i=1; i<NR; i++) {
+        word_count[$i]++;
+    }
+}
+END {
+    for (word in word_count) {
+        print word, word_count[word];
+    }
+}
+
+> The four scripts differ only in the end of the first loop. Words are fields, and there are `NF` of them, so the loop must run while `i<=NF`. `i<NF` in A forgets the last word of each line. C and D use `NR`, the line number, which has nothing to do with how many words there are.
+
+@ 3244-301
+title: How long does this loop run
+topic: 3d
+marks: 7
+answer: 5
+commands: sleep kill $!
+like: 3245-405
+
+How long will the following script run upon execution?
+
+**Hint:**
+
+- `$!` expands to the PID of the most recently executed **background command**.
+- Provide the answer in integer format.
+```
+for i in {1..5}; do
+    sleep 3 &
+    sleep 1 && kill $!
+done
+```
+
+> `sleep 3 &` goes to the background and nobody waits for it. The script waits only for `sleep 1`, and then kills the background one. So each round takes 1 second, and 5 rounds take 5 seconds.
+
+@ 3244-302
+title: Remove from the start with #
+topic: 5b
+marks: 7
+answer: World
+commands: ${line#}
+like: 3245-406
+
+What will be the output of the last command?
+
+Note: The answer is case-sensitive, so provide it without leading or trailing spaces.
+```
+$ cat data.txt
+Hello World
+$ cat data.txt | while read -r line; do
+    echo "${line#* }"
+done
+```
+
+> `#` cuts from the front of the value. The pattern `* ` means "anything, and then a space", so "Hello " is removed and World is left. A way to remember: on the keyboard `#` is left of `$` and cuts on the left, `%` is on the right and cuts on the right.
+
+@ 3244-303
+title: Third field between 10 and 20
+topic: 9a
+marks: 6
+answer: A D E
+commands: awk
+like: 3245-400
+
+You want to find lines in a text file where the third field is a numeric value between 10 and 20 inclusive. Which command(s) would you use?
+
+A: awk '$3 >= 10 && $3 <= 20 {print}' filename
+B: awk '$3 ~ /^[10-20]+$/ {print}' filename
+C: awk '$3 ~ /^[0-9]{2}$/ {print}' filename
+D: awk '$3 >= 10 && $3 <= 20 {print $0}' filename
+E: awk '$3 ~ /[[:digit:]]+/ && $3 >= 10 && $3 <= 20 {print}' filename
+
+> For a range of numbers, compare numbers. A, D and E do. `print` and `print $0` are the same, and the extra test for digits in E does no harm. `[10-20]` in B is not a range of numbers: it is a set with the characters 0, 1 and 2. C accepts any two digits, 99 as well.
+
+@ 3244-304
+title: Check that a string has only digits
+topic: 4a
+marks: 6
+answer: A C
+commands: [[ ]]
+like: 3245-401
+
+Select the correct option(s) to validate whether a string variable contains only digits in a bash script.
+
+A: [[ $variable =~ ^[0-9]+$ ]]
+B: [[ $variable =~ ^[0-9]*$ ]]
+C: [[ $variable =~ ^[[:digit:]]+$ ]]
+D: [[ $variable =~ ^[[:digit:]]* ]]
+
+> You need all three: `^` for the start, `$` for the end, and `+` for at least one digit. `[0-9]` and `[[:digit:]]` mean the same. B uses `*`, so an empty text would pass. D has no `$` and also uses `*`, so everything passes, even "abc".
+
+@ 3244-305
+title: Phone numbers with or without brackets
+topic: 4a
+marks: 8
+answer: C D
+like: 3207-405
+
+You're tasked with extracting phone numbers from a text document in the format of either (123) 456-7890 or 123-456-7890. Which regular expression (ERE) would you use to match both formats?
+
+A: ([0-9]{3}) [0-9]{3}-[0-9]{4}|[0-9]{3}-[0-9]{3}-[0-9]{4}
+B: ([0-9]{3}-)?(\([0-9]{3}\) )?[0-9]{3}-[0-9]{4}|[0-9]{3}-[0-9]{3}-[0-9]{4}
+C: [0-9]{3}-[0-9]{3}-[0-9]{4}|\([0-9]{3}\) [0-9]{3}-[0-9]{4}
+D: \([0-9]{3}\) [0-9]{3}-[0-9]{4}|[0-9]{3}-[0-9]{3}-[0-9]{4}
+
+> In an extended expression plain brackets make a group. A real bracket in the text has to be written `\(` and `\)`. C and D do that and offer both shapes, only in a different order. A makes a group, so it looks for `123 456-7890`. In B both first parts may be missing, so it also accepts `456-7890`.
+
+@ 3244-306
+title: Print names in the right order
+topic: 9b
+marks: 8
+answer: B C
+commands: awk
+
+Complete the script to print the name in the order of the "given name" and "family name" from the file `name_country.csv`. In some countries, people keep their "family name" as their first name and their "given name" as their last name.
+
+Note: `name_country.csv` is a comma-separated file with the "first name", "last name" and "country" as field values. The file `family_name_first_countries.txt` has the "country name" where the "family name" is used as the "first name".
+```
+#!/bin/bash
+
+awk '
+BEGIN  {
+    FS=","
+}
+FILENAME == "family_name_first_countries.txt" {
+    family_name_first_countries[$0]++
+}
+# Fill here
+' family_name_first_countries.txt name_country.csv
+```
+
+A: FILENAME == "name_country.csv" && $3 in family_name_first_countries {
+    if ($3 in family_name_first_countries) {
+        print $2, $1
+    } else {
+        print $1, $2
+    }
+}
+B: FILENAME == "name_country.csv" {
+    if ($3 in family_name_first_countries) {
+        print $2, $1
+    } else {
+        print $1, $2
+    }
+}
+C: FILENAME == "name_country.csv" && $3 in family_name_first_countries {
+    print $2, $1
+}
+FILENAME == "name_country.csv" && !($3 in family_name_first_countries) {
+    print $1, $2
+}
+D: FILENAME == "name_country.csv" && !($3 in family_name_first_countries) {
+    print $2, $1
+}
+FILENAME == "name_country.csv" && $3 in family_name_first_countries {
+    print $1, $2
+}
+
+> For countries on the list the two names have to be swapped, `$2, $1`. For all others they stay as `$1, $2`. B decides with `if` and `else`, C with two separate conditions. In A the condition in front already lets only listed countries in, so the `else` never happens and the other people are missing. D swaps exactly the wrong ones.
+
+@ 3245-393
+title: Kill a process using over 80% CPU
+topic: 3d
+marks: 6
+answer: A
+commands: ps awk xargs kill
+like: 3244-292 3207-401
+
+Select the script to find and kill the process which is consuming more than 80% of the CPU.
+
+Hint:
+```
+$ ps -eo pid,%cpu --sort=-%cpu
+    PID %CPU
+ 243099 88.2
+   9640  7.0
+   9814  3.1
+   2824  2.8
+ 242251  2.4
+   9822  1.2
+   3140  0.7
+   2654  0.7
+   9902  0.6
+```
+- `xargs` is used to pass the stdout of one command as arguments to another command.
+
+A: ps -eo pid,%cpu --sort=-%cpu | awk '$2 > 80 {print $1}' | xargs kill
+B: ps -eo pid,%cpu --sort=-%cpu | awk '$2 < 80 {print $1}' | xargs kill
+C: ps -eo pid,%cpu --sort=-%cpu | awk '$0 > 80 {print $1}' | xargs kill
+D: ps -eo pid,%cpu --sort=-%cpu | awk '$0 < 80 {print $1}' | xargs kill
+
+> The CPU load is the second column, so test `$2 > 80` and print the first column, the PID. In the sample that is process 243099 with 88.2. `xargs kill` turns the printed number into the argument of `kill`. `$0` is the complete line, so C and D do not compare the load.
+
+@ 3245-394
+title: Copy a file until EOF line
+topic: 6c
+marks: 6
+answer: B
+commands: while read
+like: 3244-293 3001-4
+
+What does the following script do?
+```
+while read -r line; do
+    [ "$line" = EOF ] && break
+    echo $line
+done <file1 >file2
+```
+
+A) Copies the contents of `file1` to `file2`.
+B) Copies the contents of `file1` to `file2` until the line `EOF` is encountered and the line `EOF` is not copied.
+C) Copies the contents of `file1` to `file2` until the line `EOF` is encountered, the line `EOF` is copied.
+D) Copies the contents of `file1` to `file2` until the last occurrence of the line `EOF` is encountered and the line `EOF` is not copied.
+
+> `break` comes before `echo`, so the line EOF ends the loop without being written. Everything before the first EOF line is in file2, and nothing after it.
+
+@ 3245-395
+title: Script adding odd numbers
+topic: 6c
+marks: 6
+answer: D
+commands: for
+like: 3244-294 2955-24
+
+What does the following script do?
+```
+#!/bin/bash
+
+x=0
+for number in {10..20}; do
+    # The ends of the range are inclusive
+    if ((number % 2 != 0)); then
+        x=$((x + number))
+    fi
+done
+echo $x
+```
+
+A) Prints the count of even numbers between 10 and 20.
+B) Prints the count of odd numbers between 10 and 20.
+C) Prints the sum of even numbers between 10 and 20.
+D) Prints the sum of odd numbers between 10 and 20.
+
+> `% 2 != 0` picks the odd numbers, and `x + number` adds the number itself, so it is a sum. 11 + 13 + 15 + 17 + 19 = 75. With `x + 1` it would have been a count.
+
+@ 3245-396
+title: Order of folders in PATH
+topic: 5a
+marks: 6
+answer: B
+commands: $PATH export
+like: 3244-295 3245-398
+
+**The PATH environment variable:**
+
+- Stores a list of directories separated by colons (":").
+- The shell searches for executable commands in these directories, one by one, in the order they appear in the PATH.
+
+Select the command that does the following:
+
+Here, the script `my-script` is taken as an **example**. If the command `my-script` is run:
+
+1. Check for `my-script` in `~/.local/bin`: if an executable file named `my-script` exists in the `~/.local/bin` directory, run that specific file.
+2. Check for `my-script` in `/opt/extra/bin` (if not found in step 1): if the executable file `my-script` doesn't exist in `~/.local/bin` but exists in `/opt/extra/bin`, run the one from `/opt/extra/bin`.
+3. The same flow should be followed if the command is run from a script.
+
+A: export PATH=/opt/extra/bin:~/.local/bin:$PATH
+B: export PATH=~/.local/bin:/opt/extra/bin:$PATH
+C: PATH=/opt/extra/bin:~/.local/bin:$PATH
+D: PATH=~/.local/bin:/opt/extra/bin:$PATH
+
+> Order decides: `~/.local/bin` first, then `/opt/extra/bin`, then the old list from `$PATH`. `export` passes the new value on to scripts that you start, which is point 3. D has the right order but without `export`, so scripts may not see it.
+
+@ 3245-397
+title: Make copies with a prefix
+topic: 6c
+marks: 6
+answer: C
+commands: for cp
+like: 3244-296
+
+Consider the following shell script:
+```
+# myscript.sh
+for file in *.txt; do
+    echo "Processing $file"
+    cp "$file" "backup_$file"
+done
+```
+What does this script do?
+
+A) Renames all `.txt` files by adding the prefix "backup_" to their names.
+B) Deletes all `.txt` files.
+C) Creates backup copies of all `.txt` files.
+D) Moves all `.txt` files to a backup directory.
+
+> `cp` leaves the original where it is and makes a second file, so you end up with `notes.txt` and `backup_notes.txt`. With `mv` it would have been a rename. No directory is made, because `backup_` is only the beginning of the new name.
+
+@ 3245-398
+title: Variable for command directories
+topic: 5a
+marks: 6
+answer: B
+commands: $PATH
+like: 3245-396 3244-295
+
+What environment variable stores the path to the directory containing the commands?
+
+A: $HOME
+B: $PATH
+C: $USER
+D: $PWD
+
+> `$PATH` holds the directories where the shell looks for commands, with colons between them. `$HOME` is your home directory, `$USER` your name, and `$PWD` the directory you are in now.
+
+@ 3245-399
+title: Replace the second occurrence
+topic: 8b
+marks: 6
+answer: A
+commands: sed
+like: 3047-18 3207-402
+
+In a text file, you want to replace the **second occurrence** of the word "apple" with "banana". Which `sed` command would you use?
+
+A: sed 's/apple/banana/2' filename
+B: sed 's/apple/banana/g2' filename
+C: sed '2s/apple/banana/' filename
+D: sed '2s/apple/banana/g' filename
+
+> A number after the last `/` chooses the match within a line, so `/2` is the second apple. A number in front of the `s` chooses the line, so C and D work on line 2. `g2` in B changes the second match and all the ones after it.
+
+@ 3245-400
+title: Third field between 57 and 93
+topic: 9a
+marks: 6
+answer: A D E
+commands: awk
+like: 3244-303
+
+You want to find lines in a text file where the third field is a numeric value between 57 and 93 inclusive. Which command(s) would you use?
+
+A: awk '$3 >= 57 && $3 <= 93 {print $0}' filename
+B: awk '$3 ~ /^[57-93]+$/ {print}' filename
+C: awk '$3 ~ /^[0-9]{2}$/ {print}' filename
+D: awk '$3 >= 57 && $3 <= 93' filename
+E: awk '$3 ~ /[[:digit:]]+/ && $3 >= 57 && $3 <= 93 {print}' filename
+
+> A, D and E compare the value as a number. D has no action, and then awk prints the line by itself. Square brackets are always a set of single characters, so `[57-93]` cannot mean a range of numbers. C accepts every two-digit number.
+
+@ 3245-401
+title: Only digits, dot and minus
+topic: 4a
+marks: 6
+answer: A C
+commands: [[ ]]
+like: 3244-304
+
+Select the correct option(s) to validate whether a string variable contains only digits, dot and minus in a bash script.
+
+A: [[ $variable =~ ^[0-9.\-]+$ ]]
+B: [[ $variable =~ ^[0-9.\-]*$ ]]
+C: [[ $variable =~ ^[[:digit:].\-]+$ ]]
+D: [[ $variable =~ ^[[:digit:].\-]* ]]
+
+> From `^` to `$`, one or more characters out of the set: digits, dot, minus. Inside square brackets a dot is just a dot. B would also accept an empty text because of `*`. D has no `$`, so anything may follow.
+
+@ 3245-402
+title: Lines with links in HTML
+topic: 4a
+marks: 8
+answer: B D
+
+You need to extract all lines which contain URLs from an HTML document. Which regular expression (ERE) would you use?
+
+**Hint**
+
+Use the sample input and output for your reference.
+
+**sample input**
+```
+<!doctype html>
+<html>
+  <head>
+    <title>Sample HTML Document</title>
+  </head>
+  <body>
+    <h1>Welcome to my website!</h1>
+    <p>Here are some links:</p>
+    <ul>
+      <li><a href="https://www.example.com">Example Website</a></li>
+      <li><a href="http://www.test.com/page1">Test Page 1</a></li>
+      <li><a href="https://www.test.com/page2">Test Page 2</a></li>
+      <li><a href="ftp://ftp.example.com">FTP Server</a></li>
+      <li><a href="mailto:info@example.com">Contact Us</a></li>
+    </ul>
+  </body>
+</html>
+```
+**Sample output**
+```
+<li><a href="https://www.example.com">Example Website</a></li>
+<li><a href="http://www.test.com/page1">Test Page 1</a></li>
+<li><a href="https://www.test.com/page2">Test Page 2</a></li>
+<li><a href="ftp://ftp.example.com">FTP Server</a></li>
+<li><a href="mailto:info@example.com">Contact Us</a></li>
+```
+
+A: <a href="([^"]+)">
+B: <a href="([^"]*?)">
+C: <a href="([^"]*)">
+D: <a href="([^"]+?)">
+
+> `[^"]` means any character except a quote, so each pattern takes the text between the two quotes. The answer key chooses the two with a `?` behind, `*?` and `+?`, which in some languages mean "take as little as possible".
+! Tried with `grep -E`, A and C find exactly the same lines, and extended expressions have no "as little as possible" at all. Remember the official answer for this question, but do not take a rule from it.
+
+@ 3245-403
+title: Steps for mean, median and mode
+topic: 9b
+marks: 8
+answer: A E
+commands: awk
+
+**Arrange the following steps in the correct order to create an AWK script that calculates the mean, median, and mode of a given dataset stored in a text file named "data.txt":**
+
+1. Use awk to read the data from the text file and store it in an array.
+2. Calculate the mean by summing up all the values in the array and dividing by the total number of values.
+3. Sort the array to find the median value.
+4. Calculate the mode by counting the frequency of each unique value in the array.
+5. Determine the value with the highest frequency as the mode.
+6. Print the mean, median, and mode to the terminal.
+7. Prompt the user to enter the filename containing the dataset.
+8. Check if the specified file exists and is accessible.
+
+A) 7 → 8 → 1 → 2 → 3 → 4 → 5 → 6
+B) 7 → 8 → 1 → 4 → 2 → 3 → 5 → 6
+C) 8 → 7 → 1 → 2 → 3 → 4 → 5 → 6
+D) 8 → 7 → 1 → 4 → 2 → 3 → 5 → 6
+E) 7 → 8 → 1 → 3 → 2 → 4 → 5 → 6
+
+> Ask for the name (7), check the file (8), read it (1), and print at the very end (6). The mode takes two steps that belong together, 4 and then 5. The mean (2) and the median (3) do not need each other, so they may come in either order. That is why both A and E are right.
+
+@ 3245-404
+title: When does month replacement fail
+topic: 7a
+marks: 8
+answer: C D
+commands: sed array [[ ]]
+
+Choose the corner case(s) from stdin that makes this SED command fail to replace all the three-character month names with the corresponding numbers.
+```
+#!/bin/bash
+
+# Associative array
+declare -A month_to_number
+
+month_to_number=(
+      ["Jan"]=1 ["Feb"]=2 ["Mar"]=3 ["Apr"]=4
+      ["May"]=5 ["Jun"]=6 ["Jul"]=7 ["Aug"]=8
+      ["Sep"]=9 ["Oct"]=10 ["Nov"]=11 ["Dec"]=12
+) # ([key]=value)
+
+read -r line
+for m in "${!month_to_number[@]}"; do
+      # get from stdin
+      [[ "$line" =~ $m ]] || continue
+      echo "$line" | sed "s/$m/${month_to_number[$m]}/"
+done
+```
+
+A: 12/Jan/2017
+B: 22-Aug-1999 Morning
+C: 17/Feb/1888, 7/May/1999
+D: 18/jul/2047
+E: 19 Sep 2023 18:00
+
+> The loop tries each month and prints the line with that one month replaced. With one month in the line, all is well. C has two, Feb and May: each printed line has only one of them changed, never both. D writes `jul` in small letters, but the list has `Jul`, so nothing matches at all.
+
+@ 3245-405
+title: How long does this loop run
+topic: 3d
+marks: 7
+answer: 10
+commands: sleep kill $!
+like: 3244-301
+
+How long will the following script run?
+
+**Hint:**
+
+- `$!` expands to the PID of the most recently executed **background command**.
+- Provide the answer in integer format.
+```
+for i in {6..15}; do
+    sleep 3 &
+    sleep 1 && kill $!
+done
+```
+
+> Count the rounds first: 6 to 15 with both ends is 10 rounds, not 9. In each one the script waits only for `sleep 1`, because `sleep 3` is in the background and gets killed. 10 × 1 = 10 seconds.
+
+@ 3245-406
+title: Remove from the end with %
+topic: 5b
+marks: 7
+answer: Hello
+commands: ${line%}
+like: 3244-302
+
+What will be the output of the last command? [NAT]
+
+Note: The answer is case-sensitive, so provide it without leading or trailing spaces.
+```
+$ cat data.txt
+Hello World
+$ cat data.txt | while read -r line; do
+    echo "${line% *}"
+done
+```
+
+> `%` cuts from the end of the value. The pattern ` *` is a space and everything after it, so " World" is removed and Hello is left. With `#* ` the front part would have been cut instead.
+
+@ 3245-407
+title: awk script that finds correlation
+topic: 9b
+marks: 8
+answer: 1
+commands: awk
+
+What will be the output from the following script?
+
+Note: Provide the answer in integer format.
+```
+awk '
+{
+    x[NR]=$1; y[NR]=$2
+    x_+=$1;   y_+=$2
+}
+END {
+    x_=x_/NR; y_=y_/NR
+    denx_2=0; deny_2=0
+    for (i in x) {
+        num+=(x[i]-x_)*(y[i]-y_)
+        denx_2+=(x[i]-x_)^2
+        deny_2+=(y[i]-y_)^2
+    }
+    print num/(denx_2^0.5 * deny_2^0.5)
+}
+' << EOF
+1 2
+3 4
+5 6
+7 8
+EOF
+```
+
+> You do not need to calculate it all. The script works out the mean of x and of y and then the formula for correlation. In the data y is always x + 1, a perfect straight line, and for that the correlation is 1.

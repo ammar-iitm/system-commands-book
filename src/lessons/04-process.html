@@ -1,0 +1,161 @@
+<lesson id="process/proc">
+<h>Processes: programs that are running</h>
+<sum>A program is a file on the disk. A process is that file at work, with a number, an owner and a parent.</sum>
+<picture>A recipe and a cooking pot. The recipe (program) lies on the shelf. Each time somebody cooks it there is a pot on the stove (process). Two people can cook the same recipe at once.</picture>
+<notes>
+<p>Every process has a <b>PID</b>, its process ID, and a <b>PPID</b>, the ID of its parent. <mark>Every process was started by another one</mark>. The first, number 1, is started by the kernel and is called <code>init</code> or <code>systemd</code>.</p>
+<h3>Three ways to look</h3>
+<table class="t"><tr><td><code>ps</code></td><td>only this terminal</td></tr><tr><td><code>ps -ef</code></td><td><b>e</b>very process, in <b>f</b>ull: owner, PID, PPID, command</td></tr><tr><td><code>top</code></td><td>a live view, busiest first; <kbd>q</kbd> to leave</td></tr><tr><td><code>pstree</code></td><td>the family tree</td></tr><tr><td><code>pgrep name</code></td><td>just the PIDs</td></tr></table>
+<h3>States you will see</h3>
+<table class="t"><tr><td><code>R</code></td><td>running, or ready to run</td></tr><tr><td><code>S</code></td><td>sleeping: waiting for a key press, a file, the network. Most processes are here.</td></tr><tr><td><code>T</code></td><td>stopped, for example with <kbd>Ctrl</kbd> <kbd>Z</kbd></td></tr><tr><td><code>Z</code></td><td>zombie: finished, but the parent has not collected the result yet</td></tr></table>
+</notes>
+<worked><goal>Find out which process you are, and who your parent is.</goal>
+<step><cmd>echo $$</cmd><code>$$</code> is a variable that always holds the PID of the current shell.</step>
+<step><cmd>ps</cmd>The same number appears next to <code>bash</code>. The second line is <code>ps</code> itself, seen while it was working.</step>
+<step><cmd>ps -ef --forest | tail -n 4</cmd><out>root       901     1  sshd
+student   4240   901   \_ sshd: student@pts/0
+student   4242  4240       \_ -bash
+student   4310  4242           \_ ps -ef --forest</out>The family: sshd started your bash, and your bash started ps. Follow the PPID column upwards.</step>
+<step><cmd>pgrep bash</cmd>When you only need the number, for example to stop something, <code>pgrep</code> finds it by name.</step>
+</worked>
+<trap><bad>ps -ef | grep vim</bad><good>pgrep -a vim</good>The first one also finds the <code>grep vim</code> process itself. <code>pgrep</code> does not.</trap>
+<trap><b>You cannot kill a zombie, because it is already dead.</b> Only its line in the list is left. It goes away when its parent collects it or ends.</trap>
+<take>One program can be many processes. Each has a number and a parent.</take>
+<ask><q>You open two terminals. How many bash processes run?</q><opt>One, shared</opt><opt ok>Two, with different PIDs</opt><opt>Two, with the same PID</opt><opt>None</opt><why>The program is one file, but each terminal starts its own process from it.</why></ask>
+<ask><q>What does PPID tell you?</q><opt>The priority of the process</opt><opt>The port it uses</opt><opt ok>Which process started it</opt><opt>How much memory it uses</opt><why>It is the parent process ID.</why></ask>
+</lesson>
+
+<lesson id="process/jobs">
+<h>Background jobs</h>
+<sum>Start something long, keep the prompt, and bring the job back when you want it.</sum>
+<picture>Put the rice on the stove and cut vegetables meanwhile. You do not stand and stare at the pot: it is in the background.</picture>
+<notes>
+<p>Normally the shell waits until a command has finished. That is the <b>foreground</b>. With <code>&amp;</code> at the end, the command runs in the <b>background</b> and you <mark>get the prompt back at once</mark>.</p>
+<table class="t"><tr><td><code>cmd &amp;</code></td><td>start in the background</td></tr><tr><td><kbd>Ctrl</kbd> <kbd>Z</kbd></td><td>pause the foreground job (it does not end)</td></tr><tr><td><code>jobs</code></td><td>list the jobs of this shell</td></tr><tr><td><code>bg %1</code></td><td>let job 1 continue in the background</td></tr><tr><td><code>fg %1</code></td><td>bring job 1 to the front</td></tr><tr><td><kbd>Ctrl</kbd> <kbd>C</kbd></td><td>end the foreground job</td></tr></table>
+<h3>When you close the terminal</h3>
+<p>Closing it sends a "hang up" signal to its jobs, and they end. Start with <code>nohup cmd &amp;</code> to ignore that signal; the output goes to <code>nohup.out</code>. Already running? <code>disown %1</code> takes the job off the shell's list.</p>
+</notes>
+<worked><goal>You started a long backup and forgot the &amp;. Get your prompt back without starting again.</goal>
+<step><cmd>tar -czf backup.tgz projects</cmd><out></out>It takes minutes and blocks the terminal.</step>
+<step><keys>Ctrl Z</keys><out>^Z
+[1]+  Stopped                 tar -czf backup.tgz projects</out>Paused, not ended. <code>[1]</code> is the job number.</step>
+<step><cmd>bg %1</cmd><out>[1]+ tar -czf backup.tgz projects &amp;</out>Continue in the background. Look, the shell added the <code>&amp;</code> for you.</step>
+<step><cmd>jobs</cmd><out>[1]+  Running                 tar -czf backup.tgz projects &amp;</out>Check on it while you do something else.</step>
+<step><cmd>disown %1</cmd><out></out>Now you may close the terminal and the backup will still finish.</step>
+</worked>
+<trap><b><kbd>Ctrl</kbd> <kbd>Z</kbd> does not end a program.</b> It sleeps and keeps its memory. Use <code>fg</code> to go back to it, or <kbd>Ctrl</kbd> <kbd>C</kbd> to really end it.</trap>
+<trap><b>A background job still writes to your screen.</b> Its text lands in the middle of your typing. Send it to a file: <code>cmd &gt; log.txt 2&gt;&amp;1 &amp;</code></trap>
+<take>&amp; starts it behind the scenes, Ctrl+Z pauses, bg continues, fg brings it back.</take>
+<ask><q>You press Ctrl+Z in vim and get a prompt. Where is vim?</q><opt>It was closed without saving</opt><opt>It runs in the background</opt><opt ok>It is paused; fg brings it back</opt><opt>It became a zombie</opt><why>Ctrl+Z stops the job without ending it. Your text is still there.</why></ask>
+<ask><q>What is the difference between %1 and 4310?</q><opt ok>%1 is a job number of this shell, 4310 is a PID of the whole system</opt><opt>There is none</opt><opt>%1 is a percentage</opt><opt>4310 is the parent of %1</opt><why>Job numbers are short and only known to the shell that started the job. The PID is valid everywhere.</why></ask>
+</lesson>
+
+<lesson id="process/kill">
+<h>Signals: talking to a process</h>
+<sum>kill does not mean "destroy". It delivers a message, and most messages are polite.</sum>
+<picture>Closing time in a library. First "please finish up" (TERM). If somebody will not move, security carries them out (KILL), and their notes stay on the table.</picture>
+<notes>
+<table class="t"><tr><th>Signal</th><th>No.</th><th>Meaning</th><th>Sent by</th></tr>
+<tr><td><code>INT</code></td><td>2</td><td>interrupt</td><td><kbd>Ctrl</kbd> <kbd>C</kbd></td></tr>
+<tr><td><code>TERM</code></td><td>15</td><td>please end</td><td><code>kill PID</code></td></tr>
+<tr><td><code>KILL</code></td><td>9</td><td>end now, no questions</td><td><code>kill -9 PID</code></td></tr>
+<tr><td><code>TSTP</code></td><td>20</td><td>pause</td><td><kbd>Ctrl</kbd> <kbd>Z</kbd></td></tr>
+<tr><td><code>CONT</code></td><td>18</td><td>go on</td><td><code>bg</code>, <code>fg</code></td></tr>
+<tr><td><code>HUP</code></td><td>1</td><td>the terminal is gone; many services read their settings again</td><td>closing the window</td></tr></table>
+<p>A program can catch most signals and react, for example by saving its work first. <mark>Only KILL and STOP cannot be caught</mark>: the kernel handles them and the program is never told.</p>
+<h3>By number or by name</h3>
+<p><code>kill</code> wants a PID. <code>killall name</code> and <code>pkill pattern</code> look for the name. <code>pkill -f</code> searches the whole command line, which helps for scripts: they all have the name <code>python3</code>.</p>
+</notes>
+<worked><goal>A Python script hangs. End it in the right order.</goal>
+<step><cmd>pgrep -af python3</cmd><out>5120 python3 train.py
+5188 python3 -m http.server</out>Two Python programs. Only the first is ours, so take its number.</step>
+<step><cmd>kill 5120</cmd><out></out>Ask politely. No output means the signal was delivered, not that the program obeyed.</step>
+<step><cmd>pgrep -af train</cmd><out>5120 python3 train.py</out>Wait a few seconds, then look. It is still there.</step>
+<step><cmd>kill -9 5120</cmd><out></out>Now by force. The script gets no chance to clean up.</step>
+<step><cmd>kill -l</cmd>The list of all signals with their numbers, if you forget one.</step>
+</worked>
+<trap><bad>kill -9 PID</bad><good>kill PID</good>Do not begin with -9. A database that is cut off in the middle of writing can be left damaged.</trap>
+<trap><b><code>killall python3</code> ends every Python program you own</b>, also the one you had forgotten about. Look with <code>pgrep -a</code> first.</trap>
+<take>First kill, then wait, and only then kill -9.</take>
+<ask><q>Which signal does plain  kill 1234  send?</q><opt>KILL (9)</opt><opt ok>TERM (15)</opt><opt>INT (2)</opt><opt>HUP (1)</opt><why>TERM asks the program to end, so it can still save and tidy up.</why></ask>
+<ask><q>Why does kill -9 always work on your own running program?</q><opt>It is sent nine times</opt><opt>The program must obey signals above 8</opt><opt ok>The kernel ends the process; the program cannot catch the signal</opt><opt>It deletes the program file</opt><why>KILL never reaches the program's own code, so it cannot be ignored.</why></ask>
+</lesson>
+
+<lesson id="process/hist">
+<h>History and braces: type less</h>
+<sum>The shell remembers what you typed, and it can write out lists for you.</sum>
+<picture>Redial on a phone, and a rubber stamp. History repeats what you did before. Braces print the same text with one part changing.</picture>
+<notes>
+<h3>History</h3>
+<table class="t"><tr><td><kbd>↑</kbd></td><td>the previous command</td></tr><tr><td><kbd>Ctrl</kbd> <kbd>R</kbd></td><td>search backwards: type any part of an old command</td></tr><tr><td><code>history</code></td><td>the numbered list</td></tr><tr><td><code>!!</code></td><td>the last command again</td></tr><tr><td><code>!42</code></td><td>number 42 again</td></tr><tr><td><code>!$</code></td><td>the last word of the last command</td></tr></table>
+<p>The most useful of these: you forgot <code>sudo</code>, so you type <code>sudo !!</code>.</p>
+<h3>Brace expansion</h3>
+<p>The shell turns braces into several words <mark>before the command starts</mark>:</p>
+<pre class="diagram">{a,b,c}    a b c
+{1..5}     1 2 3 4 5
+{01..03}   01 02 03
+{0..10..5} 0 5 10</pre>
+<p>Text around the braces is repeated for each: <code>file{1,2}.txt</code> becomes <code>file1.txt file2.txt</code>. The files do not need to exist. That is the difference from <code>*</code>, which only finds what is there.</p>
+</notes>
+<worked><goal>Create a folder for every week of the term, without typing twelve names.</goal>
+<step><cmd>echo week{01..04}</cmd>Test with <code>echo</code> first. It shows what the shell will write out, and nothing is created.</step>
+<step><cmd>mkdir -p term/week{01..04}/{notes,labs}</cmd>Two pairs of braces: every week with every subfolder, eight folders in one command.</step>
+<step><cmd>ls term term/week01</cmd>All there.</step>
+<step><cmd>cp notes.txt{,.bak}</cmd>A favourite trick. An empty first item gives <code>notes.txt notes.txt.bak</code>, so this makes a backup copy.</step>
+<step><cmd>ls notes*</cmd>The copy is next to the original.</step>
+</worked>
+<trap><bad>echo {1, 2, 3}</bad><good>echo {1,2,3}</good>No spaces inside the braces. With spaces, the shell sees three separate words and leaves the braces alone.</trap>
+<trap><bad>echo "{1..5}"</bad><good>echo {1..5}</good>Quotes switch expansion off.</trap>
+<trap><b>Never type a password into a command.</b> It is kept in <code>~/.bash_history</code>, in plain text.</trap>
+<take>Ctrl+R finds what you typed before. Braces write out what follows a pattern.</take>
+<ask><q>How many files does  touch {a,b}{1..3}.txt  make?</q><opt>2</opt><opt>3</opt><opt>5</opt><opt ok>6</opt><why>Every letter is combined with every number: a1 a2 a3 b1 b2 b3.</why></ask>
+<ask><q>There are no files yet. What does  echo img{1,2}.png  print?</q><opt ok>img1.png img2.png</opt><opt>img{1,2}.png</opt><opt>Nothing</opt><opt>An error</opt><why>Braces only produce text. They do not look at which files exist.</why></ask>
+</lesson>
+
+<lesson id="process/chain">
+<h>Join commands: ; and &amp;&amp; and ||</h>
+<sum>Run the next command always, only if the last one worked, or only if it failed.</sum>
+<picture>"Buy milk; buy bread" are two jobs. "If the shop is open, buy milk" depends on the first part. "Take the bus, or else walk" has a plan B.</picture>
+<notes>
+<table class="t"><tr><td><code>A ; B</code></td><td>run A, then B, <b>whatever happened</b></td></tr><tr><td><code>A &amp;&amp; B</code></td><td>run B only if A <b>worked</b></td></tr><tr><td><code>A || B</code></td><td>run B only if A <b>failed</b></td></tr><tr><td><code>( A ; B )</code></td><td>run both in a child shell</td></tr></table>
+<p>How does the shell know if something worked? Every command leaves a number behind, and <mark>0 means success</mark>. That number is the subject of the next lesson.</p>
+<h3>Why the brackets?</h3>
+<p>A <code>cd</code> or a variable inside <code>( )</code> does not affect your own shell. You can visit a folder and still be where you were:</p>
+<pre class="diagram">(cd projects; ls)      list projects, then you are back</pre>
+</notes>
+<worked><goal>Do things in order, but stop when a step goes wrong.</goal>
+<step><cmd>mkdir lab &amp;&amp; echo "made it"</cmd>The folder was created, so the message appears.</step>
+<step><cmd fails>mkdir lab &amp;&amp; echo "made it"</cmd>The same line again. Now <code>mkdir</code> fails, and <code>echo</code> is skipped.</step>
+<step><cmd>grep -q banana fruits.txt || echo "no bananas"</cmd>Plan B only. <code>grep -q</code> finds bananas and stays quiet, so nothing is printed.</step>
+<step><cmd>grep -q mango fruits.txt &amp;&amp; echo yes || echo no</cmd>A short if and else: yes when it worked, no when it did not.</step>
+<step><cmd>(cd docs; ls); pwd</cmd>The brackets kept the <code>cd</code> to themselves. We never left home.</step>
+</worked>
+<trap><bad>cd /backup ; rm -r *</bad><good>cd /backup &amp;&amp; rm -r *</good>If <code>cd</code> fails, the first version deletes everything in the folder you are still in.</trap>
+<trap><b><code>A &amp;&amp; B || C</code> is not a real if.</b> When A works but B fails, C runs too. Fine for <code>echo</code>, risky for anything important.</trap>
+<take>; always goes on, &amp;&amp; needs success, || needs failure.</take>
+<ask><q>What does  false ; echo hi  print?</q><opt>Nothing</opt><opt ok>hi</opt><opt>An error</opt><opt>false</opt><why>The semicolon does not care whether the first command failed.</why></ask>
+<ask><q>What does  true || echo hi  print?</q><opt ok>Nothing</opt><opt>hi</opt><opt>true</opt><opt>An error</opt><why>The first command worked, so the plan B after || is not needed.</why></ask>
+</lesson>
+
+<lesson id="process/exit">
+<h>Exit status: did it work?</h>
+<sum>Every command ends by handing back a number. 0 is success, anything else is a kind of failure.</sum>
+<picture>A returned exam with only "number of mistakes" on it. Zero mistakes is perfect. Any other number tells you something went wrong, and which number says what.</picture>
+<notes>
+<p>The shell keeps the number of the last command in <code>$?</code>. It feels backwards that 0 is good, but there is <mark>one way to succeed and many ways to fail</mark>, and each way gets its own number.</p>
+<table class="t"><tr><td><code>0</code></td><td>it worked</td></tr><tr><td><code>1</code></td><td>general failure; for <code>grep</code>: no line found</td></tr><tr><td><code>2</code></td><td>used wrongly, or for <code>ls</code> and <code>grep</code>: file not found</td></tr><tr><td><code>126</code></td><td>found, but not allowed to run</td></tr><tr><td><code>127</code></td><td>command not found</td></tr><tr><td><code>137</code></td><td>ended by <code>kill -9</code> (128 + signal 9)</td></tr><tr><td><code>130</code></td><td>ended by <kbd>Ctrl</kbd> <kbd>C</kbd> (128 + signal 2)</td></tr></table>
+<p>Manual pages list the numbers under "EXIT STATUS". In your own scripts you set it with <code>exit 3</code>.</p>
+</notes>
+<worked><goal>Look at the number after commands that work and commands that do not.</goal>
+<step><cmd>ls notes.txt; echo $?</cmd>The file exists: 0.</step>
+<step><cmd>ls nothing 2&gt;/dev/null; echo $?</cmd>No such file: 2. The message itself was thrown away with <code>2&gt;/dev/null</code>, but the number is still there.</step>
+<step><cmd>grep zzz notes.txt; echo $?</cmd>grep printed nothing and gives 1. That is not an error; it is how grep says "not found".</step>
+<step><cmd fails>nosuchcmd; echo $?</cmd>127 always means that the shell could not find the command.</step>
+<step><cmd>(exit 3); echo $?</cmd>Any number from 0 to 255 is possible. The brackets keep <code>exit</code> from closing your own shell.</step>
+</worked>
+<trap><b><code>$?</code> changes after every command</b>, even after <code>echo</code>. If you need it twice, keep it: <code>status=$?</code></trap>
+<trap><b>In a pipe, <code>$?</code> belongs to the last command only.</b> <code>grep zzz file | wc -l</code> gives 0, because <code>wc</code> was happy.</trap>
+<take>0 means it worked. Everything else says how it failed.</take>
+<ask><q>You run a command and echo $? prints 127. What happened?</q><opt>It worked 127 times</opt><opt>You pressed Ctrl+C</opt><opt ok>The shell did not find the command</opt><opt>The file was empty</opt><why>127 is reserved for "command not found". Check the spelling or PATH.</why></ask>
+<ask><q>ls nope; echo hi; echo $?  What is the last line?</q><opt ok>0</opt><opt>1</opt><opt>2</opt><opt>hi</opt><why>$? is the status of the most recent command, and that was  echo hi , which worked.</why></ask>
+</lesson>

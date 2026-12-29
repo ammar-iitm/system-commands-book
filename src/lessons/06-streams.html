@@ -1,0 +1,112 @@
+<lesson id="streams/fd">
+<h>Redirection: where the text goes</h>
+<sum>Every command has one way in and two ways out. You decide what each is connected to.</sum>
+<picture>A kitchen tap with two pipes: clean water and waste water. Normally both end in the same basin, your screen. Redirection screws a hose to one of them.</picture>
+<notes>
+<p>When a command starts, three connections are already open. Each has a number, called a <b>file descriptor</b>:</p>
+<table class="t"><tr><td><code>0</code></td><td>standard input (stdin)</td><td>normally your keyboard</td></tr><tr><td><code>1</code></td><td>standard output (stdout)</td><td>results, normally your screen</td></tr><tr><td><code>2</code></td><td>standard error (stderr)</td><td>error messages, also your screen</td></tr></table>
+<p>Results and errors look the same on the screen, but they are <mark>two separate streams</mark>. That is why you can keep one and throw the other away.</p>
+<table class="t"><tr><td><code>cmd &gt; f</code></td><td>results into f. <b>The old content is lost.</b></td></tr><tr><td><code>cmd &gt;&gt; f</code></td><td>results to the end of f</td></tr><tr><td><code>cmd 2&gt; f</code></td><td>errors into f</td></tr><tr><td><code>cmd &gt; a 2&gt; b</code></td><td>results into a, errors into b</td></tr><tr><td><code>cmd &gt; f 2&gt;&amp;1</code></td><td>both into f</td></tr><tr><td><code>cmd &lt; f</code></td><td>f is the input</td></tr><tr><td><code>cmd 2&gt; /dev/null</code></td><td>throw the errors away</td></tr></table>
+<p><code>/dev/null</code> is a file that forgets everything you write into it.</p>
+<h3>Reading 2&gt;&amp;1</h3>
+<p>Say it like this: "connect 2 to <b>wherever 1 goes right now</b>". The <code>&amp;</code> says that 1 is a stream and not a file named 1. Since it means <i>right now</i>, the order matters.</p>
+</notes>
+<worked><goal>Look at two files, one of which does not exist, and separate the good output from the errors.</goal>
+<step><cmd fails>ls notes.txt nope.txt</cmd>Both kinds of text arrive on the screen, mixed.</step>
+<step><cmd>ls notes.txt nope.txt &gt; good.txt 2&gt; bad.txt</cmd>Nothing on the screen: each stream went into its own file.</step>
+<step><cmd>cat good.txt</cmd>Stream 1 had the result.</step>
+<step><cmd>cat bad.txt</cmd>Stream 2 had the error.</step>
+<step><cmd>echo "second line" &gt;&gt; good.txt; cat good.txt</cmd>Two arrows add at the end and keep what was there.</step>
+<step><cmd>wc -l &lt; fruits.txt</cmd>Input from a file. <code>wc</code> prints no file name, because it never learns one. It only sees the text.</step>
+</worked>
+<trap><bad>sort f.txt &gt; f.txt</bad><good>sort f.txt &gt; tmp &amp;&amp; mv tmp f.txt</good>The shell empties the file for <code>&gt;</code> <i>before</i> sort starts, so sort reads nothing. Your data is gone.</trap>
+<trap><bad>cmd 2&gt;&amp;1 &gt; f</bad><good>cmd &gt; f 2&gt;&amp;1</good>In the first version, 2 is connected while 1 still points at the screen. Then only 1 moves.</trap>
+<trap><b>No space between 2 and &gt;.</b> <code>2 &gt; f</code> passes the word 2 to the command.</trap>
+<take>0 in, 1 results, 2 errors. The order of redirections counts, from left to right.</take>
+<ask><q>What does  ls nope 2&gt; /dev/null  show?</q><opt>The error message</opt><opt ok>Nothing</opt><opt>The number 2</opt><opt>The content of /dev/null</opt><why>There is no result to print, and the error was sent to the file that forgets everything.</why></ask>
+<ask><q>log.txt has 10 lines. You run  echo hi &gt; log.txt . How many now?</q><opt ok>1</opt><opt>10</opt><opt>11</opt><opt>0</opt><why>One arrow replaces the content. To add a line, use two: &gt;&gt;</why></ask>
+</lesson>
+
+<lesson id="streams/pipe">
+<h>Pipes: small tools in a row</h>
+<sum>The output of one command becomes the input of the next. This is the main idea of Unix.</sum>
+<picture>A line of workers, each with one small job: wash, peel, cut, fry. Nobody waits for the whole sack. Potatoes move from hand to hand.</picture>
+<notes>
+<p><code>a | b</code> connects the results of <code>a</code> (1) to the input of <code>b</code> (0). <mark>No file is needed in between</mark>, and all the programs run at the same time.</p>
+<p>Tools that read text, change it, and write text are called <b>filters</b>: <code>grep</code>, <code>sort</code>, <code>uniq</code>, <code>cut</code>, <code>tr</code>, <code>head</code>, <code>wc</code>. You build an answer by adding one at a time.</p>
+<h3>A pattern worth knowing by heart</h3>
+<p>"How often does each thing occur?" is always the same line:</p>
+<pre class="diagram">... | sort | uniq -c | sort -rn | head</pre>
+<p><code>uniq</code> only compares neighbours, so equal lines have to be next to each other. That is the job of the first sort. The second one orders by the count.</p>
+<h3>Errors do not go through</h3>
+<p>Only stream 1 enters the pipe. To send the errors along, write <code>a 2&gt;&amp;1 | b</code>, or short: <code>a |&amp; b</code>.</p>
+</notes>
+<worked><goal>Which address visited the website most often? Build the line step by step.</goal>
+<step><cmd>head -n 2 access.log</cmd>First look at the data. The address is the first word of the line.</step>
+<step><cmd>cut -d ' ' -f 1 access.log</cmd>Keep only the first word.</step>
+<step><cmd>cut -d ' ' -f 1 access.log | sort | uniq -c</cmd>Group and count.</step>
+<step><cmd>cut -d ' ' -f 1 access.log | sort | uniq -c | sort -rn | head -n 1</cmd>Biggest first, keep one. Done, and no program was written.</step>
+</worked>
+<trap><bad>cat fruits.txt | uniq -c</bad><good>sort fruits.txt | uniq -c</good>Without sort, <code>uniq</code> counts only runs of equal neighbours.</trap>
+<trap><bad>ls | rm</bad><good>ls *.tmp | xargs rm</good><code>rm</code> does not read its input; it wants names as arguments. <code>xargs</code> turns input into arguments.</trap>
+<take>Build a pipe one stage at a time, and look at the output after each.</take>
+<ask><q>Why is there a sort before uniq -c?</q><opt>To make it faster</opt><opt>uniq needs numbers</opt><opt ok>uniq only notices equal lines that are next to each other</opt><opt>To remove empty lines</opt><why>Sorting brings equal lines together, and then uniq can count them.</why></ask>
+<ask><q>What does  ls nope | wc -l  print as the count?</q><opt ok>0</opt><opt>1</opt><opt>2</opt><opt>Nothing</opt><why>The message is an error, so it goes to the screen and not into the pipe. wc receives no lines.</why></ask>
+</lesson>
+
+<lesson id="streams/tee">
+<h>tee and friends: split a stream, compare two</h>
+<sum>Save what flows through a pipe without stopping it.</sum>
+<picture>A T-shaped pipe joint, which gave the command its name. Water comes in, and leaves in two directions at once.</picture>
+<notes>
+<p><code>tee file</code> writes its input into a file <mark>and passes it on unchanged</mark>. Use it in the middle of a pipe to look inside, or at the end to see and save at the same time. <code>-a</code> adds to the file instead of replacing it.</p>
+<h3>A command that pretends to be a file</h3>
+<p>Some tools want file names, for example <code>diff a b</code>. With <code>&lt;(command)</code>, called <b>process substitution</b>, the shell hands over the output of a command as if it were a file:</p>
+<pre class="diagram">diff &lt;(sort a.txt) &lt;(sort b.txt)</pre>
+<h3>Pipes with a name</h3>
+<p><code>mkfifo queue</code> makes a pipe that lives in a folder. One program writes into it, another reads from it, even in different terminals. In <code>ls -l</code> its line starts with <code>p</code>. The writer waits until somebody reads.</p>
+</notes>
+<worked><goal>Save the sorted list and count its different lines in one go.</goal>
+<step><cmd>sort fruits.txt | tee sorted.txt | uniq | wc -l</cmd>The number comes from the end of the pipe. The sorted list was saved on the way.</step>
+<step><cmd>head -n 3 sorted.txt</cmd>Here is the copy that <code>tee</code> made.</step>
+<step><cmd>echo "one more" | tee -a sorted.txt</cmd>With <code>-a</code> the line is added to the file, and you see it too.</step>
+<step><cmd fails>diff fruits.txt sorted.txt | head -n 4</cmd><out>0a1,2
+> apple
+> apple
+3,4d4</out><code>diff</code> tells you how to turn the first file into the second. <code>&gt;</code> marks lines only the second has, <code>&lt;</code> lines only the first has.</step>
+</worked>
+<trap><bad>sudo echo x &gt;&gt; /etc/hosts</bad><good>echo x | sudo tee -a /etc/hosts</good>With <code>tee</code> it is a program that opens the file, and that program runs as root.</trap>
+<trap><b><code>tee file</code> replaces the file</b>, just like <code>&gt;</code>. Use <code>tee -a</code> to keep the old lines.</trap>
+<take>tee saves a copy and lets the stream flow on.</take>
+<ask><q>What do you see on the screen after  date | tee now.txt ?</q><opt>Nothing</opt><opt ok>The date, and it is also in now.txt</opt><opt>Only the name now.txt</opt><opt>An error</opt><why>tee writes to the file and to its own standard output.</why></ask>
+</lesson>
+
+<lesson id="streams/subst">
+<h>Command output as text</h>
+<sum>Use what a command prints inside another command, and type longer text directly.</sum>
+<picture>Fill in the blank. "Today is ____." The shell runs the command in the blank first and writes its answer there.</picture>
+<notes>
+<h3>$( ): run it, put the result here</h3>
+<p><code>$(command)</code> is replaced by what the command prints. Only then does the outer command start. The old spelling with backquotes, <code>`command`</code>, does the same but cannot be nested easily.</p>
+<p><code>$(( ))</code> with <b>two</b> brackets is something else: arithmetic.</p>
+<h3>Text that belongs to the command</h3>
+<table class="t"><tr><td><code>cmd &lt;&lt;&lt; "text"</code></td><td><b>here-string</b>: one line of input</td></tr><tr><td><code>cmd &lt;&lt; EOF</code></td><td><b>heredoc</b>: every line until a line that says only EOF</td></tr></table>
+<p>EOF is only a marker; any word will do. In a heredoc, variables are replaced. <mark>With quotes around the marker, <code>&lt;&lt; 'EOF'</code>, the text stays exactly as you typed it.</mark> With <code>&lt;&lt;-</code> the shell ignores tabs at the start of the lines.</p>
+</notes>
+<worked><goal>Write a small report with today's facts in it.</goal>
+<step><cmd>echo "Today is $(date +%A)"</cmd>The shell runs <code>date</code>, puts the answer into the sentence, and then runs <code>echo</code>.</step>
+<step><cmd>n=$(wc -l &lt; fruits.txt); echo "$n lines, twice that is $((n * 2))"</cmd>Keep an output in a variable, then calculate with it.</step>
+<step><cmd>cat &gt; report.txt &lt;&lt; EOF
+Report by $USER
+Lines: $n
+EOF</cmd>Several lines go into a file. The variables are filled in.</step>
+<step><cmd>cat report.txt</cmd>The result.</step>
+<step><cmd>tr a-z A-Z &lt;&lt;&lt; "hello"</cmd>A here-string saves you the <code>echo ... |</code>.</step>
+</worked>
+<trap><b>The closing word must stand alone</b>, at the very start of its line, with no space after it. Otherwise the shell keeps waiting for more text and shows <code>&gt;</code>.</trap>
+<trap><bad>files=$(ls -l)
+echo $files</bad><good>echo "$files"</good>Without quotes, all line breaks become spaces.</trap>
+<take>$( ) gives you a command's output, $(( )) gives you a number, &lt;&lt; gives a command several lines.</take>
+<ask><q>What does  echo "You have $(ls docs | wc -l) files"  do first?</q><opt>Prints "You have"</opt><opt ok>Runs ls docs | wc -l</opt><opt>Runs echo</opt><opt>Counts the words of the sentence</opt><why>Everything in $( ) runs before the outer command starts.</why></ask>
+<ask><q>You want $HOME to appear literally in a heredoc. How do you start it?</q><opt>&lt;&lt; EOF</opt><opt>&lt;&lt;- EOF</opt><opt>&lt;&lt;&lt; EOF</opt><opt ok>&lt;&lt; 'EOF'</opt><why>Quoting the marker switches off all replacements in the text.</why></ask>
+</lesson>

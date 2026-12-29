@@ -1,0 +1,8 @@
+/* ---------- Focus: the side column and the links are gone, the page stays ---------- */
+#focusBtn[aria-pressed=true]{color:var(--accent)}
+@media(min-width:900px){
+  [data-focus] .frame{grid-template-columns:minmax(0,1fr);transition:none}[data-focus] .rail{display:none}[data-focus] :is(.col,.top,.pn,.labbar){border-radius:0}
+  [data-focus] :is(.path,#tools .tl,.toc,#credit,#course){display:none!important}[data-focus] .top{border:0}[data-focus] #focusBtn{opacity:.55}[data-focus] #focusBtn:hover{opacity:1}
+  [data-focus] .lessonwrap{grid-template-columns:minmax(0,1fr)}[data-focus] .lesson{margin-inline:auto}[data-focus] .reading .cover .wrap{max-width:52rem;padding-inline:0}
+}
+@media(max-width:899px){#focusBtn{display:none}}

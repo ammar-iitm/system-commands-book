@@ -1,0 +1,123 @@
+<lesson id="utils/find">
+<h>find: search for files and do something with them</h>
+<sum>grep searches inside files. find searches for the files themselves, by name, type, size or age.</sum>
+<picture>A caretaker with a master key who opens every room in the building, checks your list ("blue, bigger than a chair, unused since May") and, if you like, also takes the thing away.</picture>
+<notes>
+<p><code>find where conditions action</code>. It walks through the folder and <mark>everything below it</mark>.</p>
+<table class="t"><tr><th>Condition</th><th>True for</th></tr><tr><td><code>-name '*.txt'</code></td><td>the name, with wildcards; <code>-iname</code> ignores capitals</td></tr><tr><td><code>-type f</code>, <code>d</code>, <code>l</code></td><td>files, folders, links</td></tr><tr><td><code>-size +10M</code></td><td>bigger than 10 MB; <code>-</code> for smaller</td></tr><tr><td><code>-mtime -7</code></td><td>content <b>m</b>odified less than 7 days ago</td></tr><tr><td><code>-atime +30</code></td><td>last <b>a</b>ccess more than 30 days ago</td></tr><tr><td><code>-ctime</code></td><td><b>c</b>hange of the inode: rights, owner, name</td></tr><tr><td><code>-regex</code></td><td>the whole path matches a regex</td></tr><tr><td><code>-empty</code>, <code>-perm 644</code></td><td>nothing in it, exactly these rights</td></tr></table>
+<p>Two conditions next to each other mean "and". <code>-o</code> means "or", <code>!</code> means "not", and <code>-maxdepth 1</code> stays in this folder.</p>
+<h3>Actions</h3>
+<table class="t"><tr><td><code>-print</code></td><td>show the path. This happens anyway if you name no action.</td></tr><tr><td><code>-delete</code></td><td>delete it</td></tr><tr><td><code>-exec cmd {} \;</code></td><td>run cmd once <b>for each</b> file; <code>{}</code> stands for the path</td></tr><tr><td><code>-exec cmd {} +</code></td><td>run cmd once with <b>all</b> files. Faster.</td></tr></table>
+</notes>
+<worked><goal>Find files, then make a copy of some of them.</goal>
+<step><cmd>find . -type d</cmd>All folders from here down.</step>
+<step><cmd>find . -name '*.csv' -o -name '*.sh'</cmd>Either ending.</step>
+<step><cmd>find . -type f -size +300c</cmd>Files with more than 300 characters.</step>
+<step><cmd>find . -maxdepth 1 -name '*.txt' -exec wc -l {} +</cmd>One <code>wc</code> for all files, so you get a total as well.</step>
+<step><cmd>find docs -name '*.txt' -exec cp {} {}.bak \; ; ls docs</cmd>One <code>cp</code> per file, with the path used twice.</step>
+<step><cmd>find docs -name '*.bak' -print</cmd>Before you delete, look at what would be hit...</step>
+<step><cmd>find docs -name '*.bak' -delete; ls docs</cmd>...and only then replace <code>-print</code> by <code>-delete</code>.</step>
+</worked>
+<trap><bad>find . -name *.txt</bad><good>find . -name '*.txt'</good>Without quotes the shell fills in the matching names before find starts.</trap>
+<trap><b><code>-delete</code> at the front deletes everything.</b> The conditions are checked from left to right, so <code>find . -delete -name '*.bak'</code> has already deleted a file before it looks at the name.</trap>
+<take>Where, which, what to do. Print first, delete later.</take>
+<ask><q>Which command finds folders called old?</q><opt>find . -name old -type f</opt><opt ok>find . -type d -name old</opt><opt>find old -d</opt><opt>grep -r old .</opt><why>-type d keeps only directories, and -name looks at the name.</why></ask>
+<ask><q>What does -mtime +30 mean?</q><opt>Changed in the last 30 days</opt><opt>Changed exactly 30 days ago</opt><opt ok>Last changed more than 30 days ago</opt><opt>Read 30 times</opt><why>Plus means "more than", minus means "less than", and the number counts days.</why></ask>
+</lesson>
+
+<lesson id="utils/tar">
+<h>tar and compression</h>
+<sum>Put many files into one, make it small, and unpack it somewhere else.</sum>
+<picture>Moving house. First everything goes into one box, that is tar. Then the vacuum bag makes it small, that is gzip. They are two steps, and often one command does both.</picture>
+<notes>
+<p><code>tar</code> only collects. <mark>It does not make anything smaller.</mark> The compression is done by a second program that tar calls for you.</p>
+<table class="t"><tr><th>Letter</th><th></th></tr><tr><td><code>c</code></td><td><b>c</b>reate an archive</td></tr><tr><td><code>x</code></td><td>e<b>x</b>tract it</td></tr><tr><td><code>t</code></td><td>lis<b>t</b> what is in it</td></tr><tr><td><code>f name</code></td><td>the archive <b>f</b>ile. The name follows at once.</td></tr><tr><td><code>v</code></td><td><b>v</b>erbose: show each file</td></tr><tr><td><code>-C dir</code></td><td>go there first</td></tr></table>
+<table class="t"><tr><th>Program</th><th>Ending</th><th>tar</th><th></th></tr><tr><td><code>gzip</code></td><td><code>.gz</code>, <code>.tgz</code></td><td><code>z</code></td><td>fast, everywhere</td></tr><tr><td><code>bzip2</code></td><td><code>.bz2</code></td><td><code>j</code></td><td>smaller, slower</td></tr><tr><td><code>xz</code></td><td><code>.xz</code></td><td><code>J</code></td><td>smallest, slowest</td></tr><tr><td><code>zip</code></td><td><code>.zip</code></td><td></td><td>box and bag in one, for Windows too</td></tr></table>
+<p><code>gzip f</code> replaces <code>f</code> by <code>f.gz</code>. <code>-k</code> keeps the original, <code>gunzip</code> turns it back, and <code>zcat</code> shows the text without unpacking.</p>
+<h3>Backups with a date in the name</h3>
+<p><code>backup_$(date +%F).tar.gz</code> gives a new name every day, so nothing is overwritten. If two runs can happen at the same time, add <code>$$</code>.</p>
+</notes>
+<worked><goal>Back up the docs folder and restore it somewhere else.</goal>
+<step><cmd>tar -czf docs_$(date +%F).tar.gz docs; ls *.gz</cmd>Create, gzip, file name. Then what goes in.</step>
+<step><cmd>tar -tzf docs_*.tar.gz</cmd>Look inside before you unpack.</step>
+<step><cmd>mkdir restore; tar -xzf docs_*.tar.gz -C restore; ls restore/docs</cmd>Unpack in a different place.</step>
+<step><cmd>gzip -k notes.txt; ls notes*; zcat notes.txt.gz | head -n 1</cmd>A single file needs no tar.</step>
+</worked>
+<trap><bad>tar -cfz a.tar.gz docs</bad><good>tar -czf a.tar.gz docs</good>The name must follow the <code>f</code>. The first version makes an archive called <code>z</code>.</trap>
+<trap><b>An archive can overwrite your files.</b> Look with <code>-t</code> first, and unpack in an empty folder.</trap>
+<take>c create, x extract, t list, z gzip, and f comes last because the name follows it.</take>
+<ask><q>What does  tar -tf a.tar  do?</q><opt>Tests your disk</opt><opt>Unpacks the archive</opt><opt ok>Lists the content without unpacking</opt><opt>Deletes the archive</opt><why>t lists. Nothing is written.</why></ask>
+<ask><q>You need one file for a colleague on Windows. Which format is the safe choice?</q><opt ok>zip</opt><opt>tar</opt><opt>tar.xz</opt><opt>bz2</opt><why>Windows opens zip files without any extra program.</why></ask>
+</lesson>
+
+<lesson id="utils/make">
+<h>make: only do what is needed</h>
+<sum>Write down which file is made from which. make works out what has to be done again.</sum>
+<picture>Cooking a thali. If only the dal is cold, you warm up the dal. You do not cook the rice again.</picture>
+<notes>
+<p>A file called <code>Makefile</code> contains rules:</p>
+<pre class="diagram">target: prerequisites
+&lt;TAB&gt;recipe</pre>
+<table class="t"><tr><td><b>target</b></td><td>the file you want</td></tr><tr><td><b>prerequisites</b></td><td>the files it is made from</td></tr><tr><td><b>recipe</b></td><td>the commands that make it</td></tr></table>
+<p><mark>The recipe runs only if the target does not exist, or if a prerequisite is newer.</mark> <code>make</code> alone builds the first target, <code>make name</code> builds that one.</p>
+<h3>Short forms</h3>
+<table class="t"><tr><td><code>$@</code></td><td>the target</td></tr><tr><td><code>$&lt;</code></td><td>the first prerequisite</td></tr><tr><td><code>$^</code></td><td>all prerequisites</td></tr><tr><td><code>NAME = value</code>, <code>$(NAME)</code></td><td>a variable of make</td></tr><tr><td><code>%.o: %.c</code></td><td>a pattern for many files</td></tr><tr><td><code>@cmd</code></td><td>do not print the command</td></tr></table>
+<h3>Targets that are not files</h3>
+<p><code>clean</code> is the name of a job, not of a file. <code>.PHONY: clean</code> says so. Otherwise a file that happens to be called <code>clean</code> would stop it from running.</p>
+<p><code>make -n</code> only shows what would be done. <code>make -f other.mk</code> reads another file.</p>
+</notes>
+<worked><goal>A report that is made again only when the data has changed.</goal>
+<step><cmd>cat &gt; Makefile &lt;&lt; 'EOF'
+report.txt: fruits.txt
+	sort $&lt; | uniq -c &gt; $@
+
+.PHONY: clean
+clean:
+	rm -f report.txt
+EOF
+make</cmd>The report does not exist yet, so the recipe runs. make shows each command.</step>
+<step><cmd>make</cmd>Nothing has changed, so there is nothing to do.</step>
+<step><cmd>echo mango &gt;&gt; fruits.txt; make; tail -n 1 report.txt</cmd>fruits.txt is newer than the report now. make notices it.</step>
+<step><cmd>make clean; ls *.txt</cmd>The job "clean" always runs, and the report is gone.</step>
+</worked>
+<trap><b>"missing separator. Stop."</b> means that your recipe begins with spaces. It has to be a <b>tab</b>.</trap>
+<trap><b>Every line of a recipe runs in its own shell.</b> A <code>cd</code> in line 1 is forgotten in line 2. Write <code>cd src &amp;&amp; ls</code> on one line.</trap>
+<take>Target, colon, prerequisites. Then a tab, then the recipe.</take>
+<ask><q>app is newer than main.c. The rule is "app: main.c". What does make do?</q><opt>It builds app again</opt><opt ok>It says that app is up to date</opt><opt>It deletes main.c</opt><opt>It reports an error</opt><why>A target that is newer than everything it depends on does not need to be made.</why></ask>
+<ask><q>Why do we write .PHONY: clean?</q><opt>To hide the command</opt><opt>To run it first</opt><opt>To make it faster</opt><opt ok>So that it runs even if a file called clean exists</opt><why>It tells make that clean is not a file, so its age does not matter.</why></ask>
+</lesson>
+
+<lesson id="utils/cron">
+<h>cron: do it while I sleep</h>
+<sum>Give the system a command and a time, and it runs without you.</sum>
+<picture>An alarm clock with five dials: minute, hour, day, month, weekday. When all five fit, it rings.</picture>
+<notes>
+<p><code>crontab -e</code> opens your list of jobs, <code>crontab -l</code> shows it, <code>crontab -r</code> deletes <b>all</b> of it. Each line is one job:</p>
+<pre class="diagram"> ┌ minute  0-59
+ │ ┌ hour  0-23
+ │ │ ┌ day of the month  1-31
+ │ │ │ ┌ month  1-12
+ │ │ │ │ ┌ weekday  0-7, 0 and 7 are Sunday
+ 5 2 * * 1-5  /home/student/backup.sh</pre>
+<p>This runs at 02:05 from Monday to Friday. <mark>A star means "any".</mark></p>
+<table class="t"><tr><td><code>1,15</code></td><td>1 and 15</td></tr><tr><td><code>9-17</code></td><td>9 to 17</td></tr><tr><td><code>*/10</code></td><td>every 10th: 0, 10, 20…</td></tr><tr><td><code>@daily</code>, <code>@reboot</code></td><td>once a day; when the system starts</td></tr></table>
+<h3>The system's own jobs</h3>
+<p><code>/etc/crontab</code> and <code>/etc/cron.d/</code> have <b>one more field</b> before the command: the user. Scripts in <code>/etc/cron.hourly</code>, <code>cron.daily</code>, <code>cron.weekly</code> and <code>cron.monthly</code> need no time at all.</p>
+<h3>Relatives</h3>
+<table class="t"><tr><td><code>at 17:30</code></td><td>once, at that time. <code>atq</code> lists, <code>atrm</code> removes.</td></tr><tr><td><code>anacron</code></td><td>for computers that are not always on: it catches up on what was missed</td></tr><tr><td><code>logrotate</code></td><td>puts old logs away and compresses them, called daily</td></tr></table>
+<h3>When the system starts</h3>
+<p>Older systems start scripts from <code>/etc/rc*.d</code>, according to a <b>runlevel</b>: 0 off, 1 one user, 2 and 3 many users without graphics, 5 with graphics, 6 restart. Today <code>systemd</code> does this, and <code>systemctl enable name</code> starts a service at every boot.</p>
+</notes>
+<worked><goal>Plan a backup for every working day at 02:05.</goal>
+<step><cmd>echo '5 2 * * 1-5 /home/student/backup.sh &gt;&gt; /home/student/backup.log 2&gt;&amp;1' &gt; jobs; crontab jobs; crontab -l</cmd>A file can be loaded as well. The output goes to a log, because nobody is there to read it.</step>
+<step><cmd fails>echo '99 morning backup' | crontab -</cmd>cron checks the line before it takes it.</step>
+<step><cmd>echo 'make report' | at 17:30</cmd><out>warning: commands will be executed using /bin/sh
+job 3 at Wed Oct  7 17:30:00 2026</out>Only once, today.</step>
+<step><cmd>ls /etc/cron.daily</cmd><out>apt-compat  dpkg  logrotate  man-db</out>These run every day on their own.</step>
+</worked>
+<trap><b>It works in the terminal, but not in cron.</b> cron does not read your <code>~/.bashrc</code> and has a very short PATH. Use full paths such as <code>/usr/bin/python3</code>.</trap>
+<trap><bad>* 2 * * * job</bad><good>0 2 * * * job</good>The first runs <b>60 times</b>, in every minute from 02:00 to 02:59.</trap>
+<take>Minute, hour, day, month, weekday. Full paths, and send the output to a log.</take>
+<ask><q>When does  30 9 * * 1  run?</q><opt>Every day at 9:30</opt><opt ok>Every Monday at 9:30</opt><opt>On the 1st of the month at 9:30</opt><opt>In January at 9:30</opt><why>The fifth field is the weekday, and 1 is Monday.</why></ask>
+<ask><q>Which line runs every 15 minutes?</q><opt>15 * * * *</opt><opt>* 15 * * *</opt><opt ok>*/15 * * * *</opt><opt>15,15 * * * *</opt><why>*/15 in the minute field means 0, 15, 30 and 45. The first line runs only once an hour.</why></ask>
+</lesson>

@@ -1,0 +1,132 @@
+<lesson id="vars/basic">
+<h>Variables: names for values</h>
+<sum>Put a value into a box with a name on it, and use the name from then on.</sum>
+<picture>A labelled jar in the kitchen. You write "sugar" on it once. Later you ask for the jar, not for what is inside.</picture>
+<notes>
+<p><code>name=value</code> fills the box, <code>$name</code> takes the value out. A name may contain letters, digits and <code>_</code>, and it must not begin with a digit. <mark>There is no space around the <code>=</code>.</mark></p>
+<h3>Quotes decide what is replaced</h3>
+<table class="t"><tr><td><code>"$name"</code></td><td>double quotes: the value is filled in, spaces are kept</td></tr><tr><td><code>'$name'</code></td><td>single quotes: nothing is replaced</td></tr><tr><td><code>${name}_x</code></td><td>braces show where the name ends</td></tr></table>
+<h3>Shell variable or environment variable?</h3>
+<p>A new variable belongs to this shell only. <code>export name</code> puts it into the <b>environment</b>, and <mark>every program you start gets a copy</mark>. It is a copy: what a child changes never comes back to the parent.</p>
+<table class="t"><tr><td><code>export v=5</code></td><td>create and export in one step</td></tr><tr><td><code>env</code>, <code>printenv</code></td><td>show the environment</td></tr><tr><td><code>set</code></td><td>show all variables and functions of the shell</td></tr><tr><td><code>v=</code></td><td>empty, but it still exists</td></tr><tr><td><code>unset v</code></td><td>remove it</td></tr></table>
+<h3>Does it exist?</h3>
+<p><code>[[ -v name ]]</code> succeeds if the variable is set, even to nothing. Note that there is no <code>$</code>, because you ask about the name. <code>[[ -z ${name+x} ]]</code> succeeds if it is not set.</p>
+</notes>
+<worked><goal>Store a course code, use it in a sentence, and hand it to a child process.</goal>
+<step><cmd>course=SE2001; echo $course</cmd>Fill and read.</step>
+<step><cmd>echo "$course_notes"; echo "${course}_notes"</cmd>The first line is empty: the shell looked for a variable called <code>course_notes</code>. Braces make it clear.</step>
+<step><cmd>echo "$course"; echo '$course'</cmd>Double quotes fill in the value. Single quotes do not.</step>
+<step><cmd>bash -c 'echo "child sees: $course"'</cmd>A new shell knows nothing about it.</step>
+<step><cmd>export course; bash -c 'echo "child sees: $course"'</cmd>After <code>export</code> the child gets a copy.</step>
+<step><cmd>unset course; [[ -v course ]]; echo $?</cmd>1 means: there is no such variable any more.</step>
+</worked>
+<trap><bad>name = Asha</bad><good>name=Asha</good>With spaces the shell thinks that <code>name</code> is a command with two arguments.</trap>
+<trap><bad>rm $file</bad><good>rm "$file"</good>If the value is <code>my notes.txt</code>, the first version tries to delete two files, <code>my</code> and <code>notes.txt</code>.</trap>
+<take>No spaces around =, double quotes around $name, and export only what children need.</take>
+<ask><q>x=5. What does  echo '$x'  print?</q><opt>5</opt><opt ok>$x</opt><opt>Nothing</opt><opt>'5'</opt><why>Single quotes switch off every replacement.</why></ask>
+<ask><q>A script sets an exported variable to a new value. What does your shell see afterwards?</q><opt>The new value</opt><opt ok>The old value</opt><opt>An empty value</opt><opt>An error</opt><why>A child gets a copy of the environment. Its changes disappear with it.</why></ask>
+</lesson>
+
+<lesson id="vars/special">
+<h>Variables the shell fills in for you</h>
+<sum>Who am I, where am I, where are programs, and did the last command work?</sum>
+<picture>The dashboard of a car. You did not install the speedometer, and you do not set it. You just read it.</picture>
+<notes>
+<table class="t"><tr><td><code>$HOME</code></td><td>your home folder</td></tr><tr><td><code>$PWD</code></td><td>the folder you are in</td></tr><tr><td><code>$USER</code></td><td>your name</td></tr><tr><td><code>$HOSTNAME</code></td><td>the name of the machine</td></tr><tr><td><code>$PATH</code></td><td>where the shell looks for programs</td></tr></table>
+<h3>One-character variables</h3>
+<table class="t"><tr><td><code>$?</code></td><td>exit status of the last command</td></tr><tr><td><code>$$</code></td><td>PID of this shell</td></tr><tr><td><code>$!</code></td><td>PID of the last background job</td></tr><tr><td><code>$0</code></td><td>name of the shell or script</td></tr><tr><td><code>$-</code></td><td>the options that are on</td></tr></table>
+<p>The letters in <code>$-</code> are switches: <code>i</code> interactive, <code>m</code> job control, <code>H</code> history with <code>!</code>, <code>B</code> brace expansion, <code>h</code> remember where commands are. In a script, <code>i</code> is missing. That is how a script can tell that nobody is typing.</p>
+<h3>PATH</h3>
+<p>PATH is a list of folders with colons between them. The shell looks through them from left to right and <mark>takes the first program that fits</mark>. To add your own folder, keep the old value:</p>
+<pre class="diagram">export PATH="$PATH:$HOME/bin"</pre>
+<p>Put that line into <code>~/.bashrc</code> to have it in every new shell.</p>
+</notes>
+<worked><goal>Read the dashboard.</goal>
+<step><cmd>echo "$USER is in $PWD"</cmd>Values that were ready before you typed anything.</step>
+<step><cmd>echo "$PATH" | tr ':' '\n'</cmd>One folder per line is easier to read.</step>
+<step><cmd>ls nothing 2&gt;/dev/null; echo "status $?"</cmd>The last command failed with 2.</step>
+<step><cmd>echo "${!H*}"</cmd>All variable names that begin with H. Useful when you half remember a name.</step>
+<step><cmd>echo $((RANDOM % 6 + 1))</cmd>RANDOM gives a new number every time. Here it is a die with six sides.</step>
+</worked>
+<trap><bad>PATH=~/bin</bad><good>PATH="$PATH:$HOME/bin"</good>The first replaces the whole list, and suddenly even <code>ls</code> is "command not found". Open a new terminal to repair it.</trap>
+<trap><b><code>$$</code> is not a counter.</b> It is the number of this shell and stays the same as long as the shell lives. Scripts use it for names such as <code>tmp.$$</code> that nobody else has.</trap>
+<take>$? last result, $$ my number, $PATH where programs are.</take>
+<ask><q>PATH is /usr/local/bin:/usr/bin and both contain a program called hi. Which one runs?</q><opt ok>/usr/local/bin/hi</opt><opt>/usr/bin/hi</opt><opt>Both, one after the other</opt><opt>Neither, it is an error</opt><why>The shell searches from left to right and stops at the first match.</why></ask>
+</lesson>
+
+<lesson id="vars/manip">
+<h>Change a value while you use it</h>
+<sum>Cut, replace, change case and give default values, all without starting another program.</sum>
+<picture>A photo editor with "crop left", "crop right" and "replace colour". The original stays in the album. You only get an edited print.</picture>
+<notes>
+<p>Everything happens inside <code>${ }</code>. <mark>The variable itself does not change</mark>; you get an edited copy.</p>
+<h3>Cut off an end</h3>
+<table class="t"><tr><td><code>${v#pat}</code></td><td>remove from the <b>front</b>, as little as possible</td></tr><tr><td><code>${v##pat}</code></td><td>from the front, as much as possible</td></tr><tr><td><code>${v%pat}</code></td><td>remove from the <b>end</b>, as little as possible</td></tr><tr><td><code>${v%%pat}</code></td><td>from the end, as much as possible</td></tr></table>
+<p>To remember which is which, look at the keyboard: <code>#</code> is left of <code>$</code>, and <code>%</code> is right of it. The pattern is a wildcard, as for file names.</p>
+<h3>Replace, slice, change case</h3>
+<table class="t"><tr><td><code>${v/a/b}</code> <code>${v//a/b}</code></td><td>replace the first, or all</td></tr><tr><td><code>${v/#a/b}</code> <code>${v/%a/b}</code></td><td>only at the front, only at the end</td></tr><tr><td><code>${v:2:3}</code></td><td>skip 2 characters, take 3</td></tr><tr><td><code>${#v}</code></td><td>the length</td></tr><tr><td><code>${v^^}</code> <code>${v,,}</code></td><td>all capitals, all small</td></tr><tr><td><code>${v^}</code> <code>${v,}</code></td><td>only the first letter</td></tr></table>
+<h3>If there is no value</h3>
+<table class="t"><tr><td><code>${v:-text}</code></td><td>use text this time</td></tr><tr><td><code>${v:=text}</code></td><td>use text and keep it in v</td></tr><tr><td><code>${v:+text}</code></td><td>the opposite: text only if v has a value</td></tr><tr><td><code>${v:?message}</code></td><td>stop with an error message</td></tr></table>
+</notes>
+<worked><goal>Take a file path apart, and work with a default.</goal>
+<step><cmd>f=/home/student/report.tar.gz; echo "${f##*/}"</cmd>Remove everything up to the last slash. This is the file name.</step>
+<step><cmd>echo "${f%/*}"</cmd>Remove from the last slash on. This is the folder.</step>
+<step><cmd>n=${f##*/}; echo "${n%%.*} and ${n#*.}"</cmd>The name without any ending, and the complete ending.</step>
+<step><cmd>echo "${n/tar/zip}" "${#n}" "${n^^}"</cmd>Replace, count and shout.</step>
+<step><cmd>echo "Hello, ${nick:-stranger}"; echo "nick is '$nick'"</cmd>With <code>:-</code> the default is only borrowed. The variable is still empty.</step>
+<step><cmd>echo "Hello, ${nick:=stranger}"; echo "nick is '$nick'"</cmd>With <code>:=</code> it is kept.</step>
+</worked>
+<trap><b>The slice starts counting at 0.</b> <code>${v:0:1}</code> is the first character. For a slice from the end, put a space before the minus: <code>${v: -3}</code></trap>
+<trap><bad>$v%.txt</bad><good>${v%.txt}</good>Without braces, <code>%.txt</code> is just text after the value.</trap>
+<take># cuts the front, % cuts the end, and doubled they cut as much as they can.</take>
+<ask><q>f=a.b.c. What is ${f%.*} ?</q><opt>a</opt><opt ok>a.b</opt><opt>b.c</opt><opt>c</opt><why>One % removes the shortest piece at the end that fits .* and that is ".c".</why></ask>
+<ask><q>Which one gives photo.png from photo.jpg in f?</q><opt>${f/png/jpg}</opt><opt>${f#.jpg}.png</opt><opt ok>${f%.jpg}.png</opt><opt>${f^^}.png</opt><why>Cut .jpg off the end, then write .png behind it.</why></ask>
+</lesson>
+
+<lesson id="vars/declare">
+<h>declare: rules for a variable</h>
+<sum>Say that a variable is a number, always in capitals, or never to be changed.</sum>
+<picture>A form where one field accepts only digits and another is already printed and cannot be changed.</picture>
+<notes>
+<p>Normally every value is just text. <code>declare</code> gives a variable a property:</p>
+<table class="t"><tr><td><code>declare -i n</code></td><td><b>i</b>nteger: what you assign is calculated</td></tr><tr><td><code>declare -l s</code></td><td>always <b>l</b>ower case</td></tr><tr><td><code>declare -u s</code></td><td>always <b>u</b>pper case</td></tr><tr><td><code>declare -r c=3</code></td><td><b>r</b>ead-only, until the shell ends</td></tr><tr><td><code>declare -a</code> <code>-A</code></td><td>arrays, next lesson</td></tr><tr><td><code>declare -p v</code></td><td><b>p</b>rint how v is defined</td></tr></table>
+<p>A plus takes the property away: <code>declare +i n</code>. <mark>Only <code>-r</code> cannot be undone.</mark></p>
+</notes>
+<worked><goal>See what a type changes.</goal>
+<step><cmd>a=5; a=$a+3; echo $a</cmd>Without a type this is text: the plus is only a character.</step>
+<step><cmd>declare -i b=5; b=$b+3; echo $b</cmd>With <code>-i</code> the shell calculates.</step>
+<step><cmd>declare -i c=hello; echo $c</cmd>Text that is not a number counts as 0, and there is no warning.</step>
+<step><cmd>declare -u code; code=se2001; echo $code</cmd>Turned into capitals on the way in.</step>
+<step><cmd fails>declare -r PI=3.14; PI=3</cmd>A constant defends itself.</step>
+<step><cmd>declare -p b code</cmd>How are they defined?</step>
+</worked>
+<trap><b>There are no decimals.</b> <code>declare -i x=2.5</code> is an error. The shell only knows whole numbers; for the rest there is <code>bc</code>.</trap>
+<take>-i calculates, -l and -u change case, -r locks for good.</take>
+<ask><q>declare -i n=4; n=n*2; echo $n  prints what?</q><opt>4</opt><opt>n*2</opt><opt ok>8</opt><opt>4*2</opt><why>For an integer variable the right side is calculated, and names in it stand for their values.</why></ask>
+</lesson>
+
+<lesson id="vars/arrays">
+<h>Arrays: many values, one name</h>
+<sum>A row of numbered boxes, or a set of boxes with labels.</sum>
+<picture>Post boxes in a hostel. An indexed array has numbers on the doors, starting at 0. An associative array has names.</picture>
+<notes>
+<table class="t"><tr><th>To do this</th><th>Write</th></tr><tr><td>make one</td><td><code>arr=(red green blue)</code></td></tr><tr><td>read one item</td><td><code>${arr[0]}</code></td></tr><tr><td>all items</td><td><code>"${arr[@]}"</code></td></tr><tr><td>how many?</td><td><code>${#arr[@]}</code></td></tr><tr><td>which numbers are used?</td><td><code>${!arr[@]}</code></td></tr><tr><td>add at the end</td><td><code>arr+=(pink)</code></td></tr><tr><td>change one</td><td><code>arr[1]=black</code></td></tr><tr><td>remove one</td><td><code>unset 'arr[1]'</code></td></tr></table>
+<h3>Labels in place of numbers</h3>
+<p>An <b>associative</b> array must be announced: <code>declare -A marks</code>. Then <code>marks[Asha]=82</code>. The order of the labels is not kept.</p>
+<h3>Read a file into an array</h3>
+<p><code>mapfile -t lines &lt; file</code> puts each line into one box.</p>
+<p><mark>The braces are not optional.</mark> <code>$arr[1]</code> means the first item, followed by the text <code>[1]</code>.</p>
+</notes>
+<worked><goal>Keep a list of colours, then marks by name.</goal>
+<step><cmd>c=(red green blue); echo "${c[0]} ${c[2]} ${#c[@]}"</cmd>The first, the third, and how many.</step>
+<step><cmd>c+=(pink); unset 'c[1]'; echo "${c[@]}"; echo "${!c[@]}"</cmd>One added, one removed. Look at the numbers: 1 is missing now. The others did not move up.</step>
+<step><cmd>for x in "${c[@]}"; do echo "- $x"; done</cmd>Go through all items.</step>
+<step><cmd>declare -A m; m[Asha]=82; m[Dev]=74; echo "${m[Asha]}"</cmd>Boxes with names.</step>
+<step><cmd>for k in "${!m[@]}"; do echo "$k has ${m[$k]}"; done</cmd>The labels first, and each one opens its box.</step>
+</worked>
+<trap><bad>echo $arr</bad><good>echo "${arr[@]}"</good>Without an index you get only item 0.</trap>
+<trap><b>Without <code>declare -A</code>, labels do not work.</b> The shell takes <code>Asha</code> for a number, gets 0, and all names share one box.</trap>
+<take>@ means all items, # counts them, ! lists the indices.</take>
+<ask><q>a=(x y z); unset 'a[0]'. What is ${a[1]} ?</q><opt>x</opt><opt ok>y</opt><opt>z</opt><opt>Empty</opt><why>Removing an item leaves a gap. The other items keep their numbers.</why></ask>
+<ask><q>What does ${#a[@]} give?</q><opt>The last item</opt><opt>All items</opt><opt>The length of the first item</opt><opt ok>The number of items</opt><why># means "how many" when it stands before an array with @.</why></ask>
+</lesson>

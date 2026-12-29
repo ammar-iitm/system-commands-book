@@ -1,0 +1,111 @@
+<lesson id="sed/basic">
+<h>sed: pick lines and print or delete them</h>
+<sum>An editor that nobody sits in front of. You write down the changes, and it applies them to every line.</sum>
+<picture>A conveyor belt with one worker. Each line passes, the worker checks a short instruction sheet, does what fits, and lets the line go on.</picture>
+<notes>
+<p><code>sed</code> means <b>s</b>tream <b>ed</b>itor. For every line it does the same four things: read the line, take off the line break, apply the commands that fit, and <mark>print the result</mark>. The place where the line lies while it is worked on is called the <b>pattern space</b>.</p>
+<p>The original file is not changed. sed writes to the screen, like any filter.</p>
+<h3>Address, then action</h3>
+<table class="t"><tr><th>Address</th><th>Which lines</th></tr><tr><td><code>3</code></td><td>line 3</td></tr><tr><td><code>$</code></td><td>the last line</td></tr><tr><td><code>2,5</code></td><td>lines 2 to 5</td></tr><tr><td><code>1~2</code></td><td>line 1 and then every second line</td></tr><tr><td><code>/re/</code></td><td>lines that match</td></tr><tr><td><code>/a/,/b/</code></td><td>from a line with a to the next one with b</td></tr><tr><td><code>/re/,+2</code></td><td>a match and the 2 lines after it</td></tr><tr><td><code>3!</code></td><td>every line but this one</td></tr></table>
+<table class="t"><tr><th>Action</th><th></th></tr><tr><td><code>p</code></td><td>print</td></tr><tr><td><code>d</code></td><td>delete, and go to the next line</td></tr><tr><td><code>=</code></td><td>print the line number</td></tr><tr><td><code>q</code></td><td>quit</td></tr></table>
+<h3>Why -n belongs to p</h3>
+<p>sed prints every line anyway. With <code>p</code> a line comes out twice. <code>-n</code> switches the automatic printing off, so that only <code>p</code> prints.</p>
+</notes>
+<worked><goal>Choose lines from fruits.txt in different ways.</goal>
+<step><cmd>sed -n '2,3p' fruits.txt</cmd>Only lines 2 and 3.</step>
+<step><cmd>sed '2,8d' fruits.txt</cmd>Everything but 2 to 8.</step>
+<step><cmd>sed -n '/berry/p' fruits.txt</cmd>The same as <code>grep berry</code>.</step>
+<step><cmd>sed -n '/cherry/,/banana/p' fruits.txt</cmd>From the first cherry to the next banana.</step>
+<step><cmd>sed '/apple/d' fruits.txt</cmd>Without the apples.</step>
+<step><cmd>sed -n '$=' fruits.txt</cmd>The number of the last line, so this counts the lines.</step>
+</worked>
+<trap><bad>sed '3p' f</bad><good>sed -n '3p' f</good>Without <code>-n</code> you get the whole file, with line 3 twice.</trap>
+<trap><bad>sed -n "$p" f</bad><good>sed -n '$p' f</good>In double quotes the shell replaces <code>$p</code> before sed sees it. Use single quotes for sed.</trap>
+<take>Address says where, action says what, and -n goes with p.</take>
+<ask><q>What does  sed '1d' f  print?</q><opt>Only line 1</opt><opt ok>Everything except line 1</opt><opt>Nothing</opt><opt>f with line 1 twice</opt><why>Line 1 is deleted from the stream. All other lines are printed automatically.</why></ask>
+<ask><q>After  sed '/x/d' notes.txt , what is in notes.txt?</q><opt>The lines without x</opt><opt>Nothing</opt><opt ok>The same as before</opt><opt>Only the lines with x</opt><why>sed prints a changed copy. The file only changes with -i.</why></ask>
+</lesson>
+
+<lesson id="sed/s">
+<h>s: find and replace</h>
+<sum>The command sed is famous for: s/old/new/</sum>
+<picture>"Find and replace" in a word processor, but for a thousand files at once, and with patterns in place of fixed words.</picture>
+<notes>
+<p><code>s/regex/replacement/flags</code>. Without flags it changes <mark>only the first match in each line</mark>.</p>
+<table class="t"><tr><td><code>s/a/b/g</code></td><td>all matches in the line</td></tr><tr><td><code>s/a/b/2</code></td><td>only the second match</td></tr><tr><td><code>s/a/b/I</code></td><td>ignore capitals</td></tr><tr><td><code>s/a/b/p</code></td><td>and print, for use with <code>-n</code></td></tr></table>
+<h3>Use what you found</h3>
+<p><code>&amp;</code> in the replacement is the whole match. Groups come back as <code>\1</code>, <code>\2</code>. With <code>-E</code> you write groups as <code>( )</code>, otherwise as <code>\( \)</code>.</p>
+<h3>Other separators</h3>
+<p>Paths are full of slashes. Any character can take their place: <code>s|/usr/bin|/bin|</code>.</p>
+<h3>Change the file itself</h3>
+<p><code>sed -i 's/a/b/' f</code> writes the result back. <code>sed -i.bak</code> keeps the old version as <code>f.bak</code>. <mark>Always run it without <code>-i</code> first</mark> and look at the result.</p>
+<p>An address limits it: <code>3s/a/b/</code> only in line 3, <code>/^#/s/a/b/</code> only in lines that begin with #.</p>
+</notes>
+<worked><goal>Clean and reorder text.</goal>
+<step><cmd>echo "one one one" | sed 's/one/two/'</cmd>Only the first.</step>
+<step><cmd>echo "one one one" | sed 's/one/two/g'</cmd>All of them.</step>
+<step><cmd>sed 's/[a-z]*/&lt;&amp;&gt;/' fruits.txt | head -n 2</cmd><code>&amp;</code> puts the matched word back, with something around it.</step>
+<step><cmd>sed -E 's/^([^,]*),([^,]*),(.*)$/\3 \1/' scores.csv | head -n 3</cmd>Three groups. Print the third and the first.</step>
+<step><cmd>echo "/home/student/docs" | sed 's|/home/student|~|'</cmd>With <code>|</code> as separator, no slash needs a backslash.</step>
+<step><cmd>sed -i.bak 's/^buy/get/' docs/todo.txt; head -n 1 docs/todo.txt docs/todo.txt.bak</cmd>Now the file has changed, and there is a copy of the old one.</step>
+</worked>
+<trap><b>A regex takes as much as it can.</b> <code>s/&lt;.*&gt;//</code> on <code>&lt;b&gt;hi&lt;/b&gt;</code> removes everything. Write <code>s/&lt;[^&gt;]*&gt;//g</code>.</trap>
+<trap><bad>sed 's/a/b/' f &gt; f</bad><good>sed -i 's/a/b/' f</good>The shell empties f before sed can read it.</trap>
+<take>g for all, &amp; for the match, \1 for a group, -i for the file itself.</take>
+<ask><q>What does  echo aaa | sed 's/a/b/2'  print?</q><opt>bba</opt><opt ok>aba</opt><opt>bbb</opt><opt>aab</opt><why>The number picks which match is replaced: only the second.</why></ask>
+<ask><q>echo 2026-12-29 | sed -E 's/(.*)-(.*)-(.*)/\3.\2.\1/'  gives what?</q><opt>2026.12.29</opt><opt ok>29.12.2026</opt><opt>12.29.2026</opt><opt>29-12-2026</opt><why>The groups are year, month and day, and they are written back in reverse order with dots.</why></ask>
+</lesson>
+
+<lesson id="sed/aic">
+<h>Insert, append, change, and more than one line</h>
+<sum>Add lines before or after, replace whole lines, and join lines together.</sum>
+<picture>Sticky notes in a book: one above the line, one below it, or one that covers the line completely.</picture>
+<notes>
+<table class="t"><tr><td><code>2i\text</code></td><td><b>i</b>nsert above line 2</td></tr><tr><td><code>2a\text</code></td><td><b>a</b>ppend below line 2</td></tr><tr><td><code>2c\text</code></td><td><b>c</b>hange line 2 into text</td></tr><tr><td><code>y/abc/xyz/</code></td><td>swap single characters, like <code>tr</code></td></tr><tr><td><code>w file</code></td><td>write the line into a file</td></tr><tr><td><code>5q</code></td><td>stop after line 5, like <code>head -n 5</code></td></tr></table>
+<h3>Two boxes</h3>
+<p>So far a line lay in the pattern space, was worked on, and left. sed has a second box that <mark>keeps its content from line to line</mark>: the <b>hold space</b>.</p>
+<table class="t"><tr><td><code>h</code> <code>H</code></td><td>copy the pattern space into the hold space, or add it</td></tr><tr><td><code>g</code> <code>G</code></td><td>bring it back, or add it</td></tr><tr><td><code>x</code></td><td>swap the two</td></tr><tr><td><code>N</code></td><td>add the <b>n</b>ext line of the input to the pattern space</td></tr></table>
+<p>After <code>N</code> the pattern space holds two lines with <code>\n</code> between them. So <code>N;s/\n/ /</code> joins lines in pairs.</p>
+</notes>
+<worked><goal>Add a heading, change a line, join lines, and turn a file upside down.</goal>
+<step><cmd>sed '1i\Shopping' docs/todo.txt</cmd>A line above the first.</step>
+<step><cmd>sed '/call/c\call home on Sunday' docs/todo.txt</cmd>Replace the whole line that matches.</step>
+<step><cmd>sed '$a\sleep' docs/todo.txt | tail -n 2</cmd>One line after the last.</step>
+<step><cmd>sed 'N;s/\n/ + /' docs/todo.txt</cmd>Two lines become one.</step>
+<step><cmd>sed -n '1!G;h;$p' docs/todo.txt</cmd>The famous one: each line is put in front of everything collected so far. At the end it is printed. This is what <code>tac</code> does.</step>
+</worked>
+<trap><b><code>2i</code> refers to the line numbers of the input.</b> Lines that you insert are not counted, and other commands do not work on them.</trap>
+<trap><b>With an odd number of lines, <code>N</code> has no partner at the end.</b> GNU sed prints the last line as it is. On other systems it may disappear.</trap>
+<take>i above, a below, c in its place. The hold space remembers.</take>
+<ask><q>Which command puts "END" after the last line?</q><opt>sed '$i\END' f</opt><opt ok>sed '$a\END' f</opt><opt>sed '1a\END' f</opt><opt>sed '$c\END' f</opt><why>$ is the last line and a appends below it. i would put it above, and c would replace the line.</why></ask>
+</lesson>
+
+<lesson id="sed/script">
+<h>sed scripts</h>
+<sum>Several commands together, in a file, with labels and jumps.</sum>
+<picture>The instruction sheet at the conveyor belt gets longer: first this, then that, and "if you changed something, go back to step 1".</picture>
+<notes>
+<p>Several commands are separated by <code>;</code> or given with several <code>-e</code>. Braces join commands under one address: <code>/^a/{s/a/A/;p}</code>.</p>
+<h3>In a file</h3>
+<p>Put one command on each line and call it with <code>sed -f clean.sed data.txt</code>. With the first line <code>#!/usr/bin/sed -f</code> and <code>chmod +x</code>, the file is a command of its own.</p>
+<p><mark>For each line of input, the whole script runs from top to bottom.</mark> Every command sees what the one before has made of the line.</p>
+<h3>Jumps</h3>
+<table class="t"><tr><td><code>:name</code></td><td>a label: a place with a name</td></tr><tr><td><code>b name</code></td><td><b>b</b>ranch: go there. Without a name: to the end.</td></tr><tr><td><code>t name</code></td><td>go there only if an <code>s</code> has changed something</td></tr><tr><td><code>T name</code></td><td>go there only if nothing was changed</td></tr></table>
+</notes>
+<worked><goal>A script that tidies a settings file, then one with a loop.</goal>
+<step><cmd>printf '# my settings\nname = Asha\n\ncity=Chennai   \n' &gt; app.conf; cat app.conf</cmd>Comments, empty lines, uneven spaces.</step>
+<step><cmd>cat &gt; clean.sed &lt;&lt; 'EOF'
+/^#/d
+/^$/d
+s/ *= */=/
+s/ *$//
+EOF
+sed -f clean.sed app.conf</cmd>Four rules, one after the other: no comments, no empty lines, no spaces around =, none at the end.</step>
+<step><cmd>sed -n '/^a/{s/a/A/;p}' fruits.txt | sort -u</cmd>Two commands for the same lines.</step>
+<step><cmd>echo 1234567 | sed -E ':a;s/([0-9])([0-9]{3})($|,)/\1,\2\3/;ta'</cmd><out>1,234,567</out>A loop: put one comma in, and as long as that worked, go back to <code>:a</code>.</step>
+</worked>
+<trap><b>The order of the commands matters.</b> After <code>s/a/b/;s/b/c/</code> every first a has become a c, because the second command sees the result of the first.</trap>
+<trap><b><code>d</code> ends the round at once.</b> Commands behind it are not reached for that line.</trap>
+<take>For each line, all commands run in order. t jumps back when something was changed.</take>
+<ask><q>What does  echo a | sed 's/a/b/;s/b/c/'  print?</q><opt>a</opt><opt>b</opt><opt ok>c</opt><opt>bc</opt><why>The second command works on the result of the first: a becomes b, and b becomes c.</why></ask>
+</lesson>

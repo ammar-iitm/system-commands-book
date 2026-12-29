@@ -1,0 +1,1109 @@
+# Sep 2025
+
+@ 3046-2
+title: Compress a folder into another folder
+topic: 6b
+marks: 5
+answer: A B
+commands: tar gzip
+like: 3091-391 3132-37
+
+You are at **/var/logs**, with the following filesystem structure:
+```
+/var/logs
+├── current
+│   ├── system.log
+│   └── kernel.log
+└── backup
+```
+Compress all files in the folder: **current** into a gunzip compressed tar archive named: **logs.tar.gz** and place it in the folder **backup**. Which command(s) achieve this?
+
+A: tar -czf backup/logs.tar.gz current/*
+B: tar -czf backup/logs.tar.gz -C current .
+C: tar -czf current/logs.tar.gz backup/*
+D: gzip -c current/* > backup/logs.tar.gz
+
+> `-c` creates, `-z` compresses with gzip, and `-f` names the archive, which must come right after it. A packs `current/*`, and B first steps into `current` with `-C` and packs everything there. C has the two folders the wrong way round. D compresses the files but makes no tar archive.
+
+@ 3046-3
+title: Show distinct names and count them
+topic: 3b
+marks: 5
+answer: A B
+commands: sort uniq tee wc
+like: 3000-3
+
+Inside /home/user, you have a file **names.txt** with the contents:
+```
+alice
+bob
+alice
+charlie
+bob
+bob
+david
+```
+You need to:
+
+1. Find the sorted list of distinct names.
+2. Count how many distinct names exist.
+
+Which command(s) achieve this?
+
+A: sort names.txt | uniq | tee /dev/tty | wc -l
+B: sort -u names.txt | tee /dev/tty | wc -l
+C: uniq names.txt | tee /dev/tty | wc -l
+D: sort names.txt | uniq -c
+
+> `uniq` only sees repeats that are neighbours, so the names must be sorted first, or use `sort -u`, which does both. `tee /dev/tty` shows the list on the screen and also passes it on to `wc -l` for the count. C skips the sort, and D counts each name instead of how many names there are.
+
+@ 3046-4
+title: Replace :x: without changing the file
+topic: 8b
+marks: 5
+answer: A C
+commands: sed awk
+like: 3207-402 240901-5
+
+File users.txt contains:
+```
+alice:x:1001
+bob:x:1002
+Charlie:x:1003
+```
+replace every **:x:** with **:admin:** and display results without modifying the file. Which command works?
+
+A: sed 's/:x:/:admin:/' users.txt
+B: sed -i 's/:x:/:admin:/' users.txt
+C: awk -F: '{$2="admin"; OFS=":"; print}' users.txt
+D: grep ':x:' users.txt > users.txt
+
+> A shows the changed text and leaves the file alone. B has `-i`, which changes the file itself. D is dangerous: the shell empties `users.txt` for the redirection before `grep` even starts. C sets the second field and writes the line out again.
+! In C, `OFS` is set after the first line has already been rebuilt, so real awk prints the first line with spaces: `alice admin 1001`. `BEGIN{OFS=":"}` is the correct place for it. The official answer is A and C.
+
+@ 3046-5
+title: Separate output and error files
+topic: 3a
+marks: 5
+answer: A C
+commands: ls
+
+Run the command:
+
+**ls /etc/passwd /etc/doesnotexist**
+
+Requirement:
+
+1. Save only error messages into **errors.txt**.
+2. Save only successful output into **output.txt**.
+
+Which command(s) achieve this?
+
+A: ls /etc/passwd /etc/doesnotexist 1>output.txt 2>errors.txt
+B: ls /etc/passwd /etc/doesnotexist >output.txt 2>&1
+C: ls /etc/passwd /etc/doesnotexist 2>errors.txt >output.txt
+D: ls /etc/passwd /etc/doesnotexist &>output.txt
+
+> Output has number 1 and errors have number 2. `>` is short for `1>`. A and C send each to its own file, and the order does not matter because neither refers to the other. B and D put both into `output.txt`.
+
+@ 3046-6
+title: Total sales per person, highest first
+topic: 9b
+marks: 5
+answer: A C
+commands: awk sort
+like: 3047-6 3001-3
+
+The file **sales.txt** contains:
+```
+Alice 200
+Bob 150
+Alice 300
+Charlie 400
+Bob 100
+```
+You must:
+
+1. Compute total sales per person.
+2. Sort results by total sales (descending).
+
+Which command(s) achieve this?
+
+A: awk '{arr[$1]+=$2} END{for(i in arr) print i,arr[i]}' sales.txt | sort -k2 -nr
+B: sort -k1 sales.txt | uniq -c
+C: awk '{sum[$1]+=$2} END{for(i in sum) print i,sum[i]}' sales.txt | sort -rnk2
+D: cat sales.txt | cut -d" " -f1 | uniq -c
+
+> The array adds up the second field under each name, and then `sort` orders by the second column, as numbers, largest first. `-k2 -nr` and `-rnk2` are the same thing written two ways. B and D count lines and never add the amounts.
+
+@ 3046-7
+title: Directories made by brace expansion
+topic: 1b
+marks: 5
+answer: 8
+commands: mkdir
+like: 3047-7 2956-21
+
+Run the following command:
+```
+mkdir -p Project{1..2}/Module{1..3} && touch Project{1..2}/Module{1..3}/README.md || touch fallback.log
+```
+If none of the `Project*` directories exist initially, how many directories will be created by this command?
+
+> The braces give 2 Project directories, and each of them holds 3 Module directories, which is 6 more. 2 + 6 = 8. `-p` makes the parents along the way. The README files are files, not directories, and `touch fallback.log` never runs because everything before `||` succeeded.
+
+@ 3046-8
+title: Email lines not ending in .org
+topic: 4a
+marks: 5
+answer: A B
+commands: grep
+
+The file: **/home/user/emails.txt** contains:
+```
+alice@example.com
+bob@university.org
+charlie@mail.net
+david@company.org
+eve@service.com
+```
+Which command extracts valid email lines but excludes any that end with `.org` from the given file.
+
+A: egrep "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.(com|net)$" /home/user/emails.txt
+B: egrep ".*@.*\.(com|net)$" /home/user/emails.txt
+C: grep -v "\.org$" /home/user/emails.txt | grep "@"
+D: egrep "^[^@]+@[^ ]+\.(?!org)[a-z]{2,3}$" /home/user/emails.txt
+
+> A and B keep lines that look like an address and end in `.com` or `.net`, so every `.org` line is left out. D uses `(?!org)`, "not followed by org", which only `grep -P` understands. With `egrep` it is an error.
+! C gives the same three lines for this file, but it never checks that a line looks like an email address: any line with an `@` would pass. The official answer is A and B.
+
+@ 3046-9
+title: Chain of && and ||
+topic: 3a
+marks: 5
+answer: C
+commands: grep && ||
+
+Consider the File: /home/user/data.txt with contents:
+```
+foo
+bar
+baz
+```
+What is the final output after the following command is executed:
+```
+grep "baz" data.txt && grep "xyz" data.txt || grep "bar" data.txt
+```
+
+A) Only baz.
+B) Only bar.
+C) baz and bar.
+D) Nothing.
+
+> Go from left to right and note success or failure. The first `grep` prints `baz` and succeeds, so `&&` runs the second. That one finds nothing and fails, so `||` runs the third, which prints `bar`. On the screen: baz, then bar.
+
+@ 3046-10
+title: vi :g and :v commands
+topic: 2a
+marks: 5
+answer: A
+commands: vi
+
+There are exactly 7 lines in the file: **/home/user/data.txt** with contents:
+```
+OK
+FAIL
+PENDING
+FAIL
+OK
+DONE
+FAIL
+```
+execute these commands in sequence using vi editor:
+```
+:g/FAIL/d
+:v/OK/s/.*/CHECK/
+```
+What are the final contents of the file?
+
+A: OK
+CHECK
+OK
+CHECK
+B: CHECK
+OK
+CHECK
+OK
+C: OK
+PENDING
+OK
+DONE
+D: CHECK
+PENDING
+CHECK
+DONE
+
+> `:g` means "on every line that matches", so `:g/FAIL/d` deletes the FAIL lines. OK, PENDING, OK and DONE are left. `:v` is the opposite, "on every line that does not match", so PENDING and DONE, which have no OK, are changed to CHECK.
+
+@ 3046-11
+title: Extract the packet loss percentage
+topic: 4a
+marks: 5
+answer: B D
+commands: grep sed ping
+
+When testing packet loss using **ping -c 5 example.com,** you got the following output.
+```
+--- example.com ping statistics ---
+5 packets transmitted, 0 received, 100% packet loss, time 4073ms
+```
+you want to **extract only the percentage of packet loss (e.g., 20%, 0.0%) with % symbol,** Which command works reliably across different Linux distributions?
+
+A: ping -c 5 example.com | grep -Eo '[0-9]+(\.[0-9]+)?% packet loss'
+B: ping -c 5 example.com | grep -Eo '[0-9]+(\.[0-9]+)?%' | tail -1
+C: ping -c 5 example.com | awk '/packet loss/{print $(NF-3)}'
+D: ping -c 5 example.com | sed -n 's/.* \([0-9.]*%\) packet loss.*/\1/p'
+
+> B prints only the number with its `%`, because `-o` shows just the matched part. D matches the whole line and gives back only the group, which is again `100%`. A also prints the words "packet loss". C counts fields from the end, and the fourth from the end here is `packet`, not the percentage. Counting fields also breaks as soon as another system prints the line a little differently.
+
+@ 3046-12
+title: Redirection before a pipe
+topic: 3a
+marks: 5
+answer: A
+commands: cat grep
+
+You have a file: **data.txt** containing:
+```
+apple
+banana
+cherry
+```
+run the following command:
+```
+cat data.txt >out.txt 2>&1 | grep 'a'
+```
+What will be the result?
+
+A) **out.txt** contains all the lines of **data.txt**, and nothing is printed to the terminal.
+B) Both stdout and stderr of **cat** are piped into **grep 'a'**, so only matching lines are shown on the terminal, and **out.txt** is empty.
+C) Only stderr of **cat** is written to **out.txt**, while stdout goes to **grep 'a'**. The terminal prints **apple** and **banana**.
+D) The command fails with an error, because redirection before a pipe is invalid.
+
+> The pipe is set up first, and then `>out.txt` takes the output away from it and into the file. `2>&1` sends errors to the same file. So nothing is left to flow through the pipe: `grep` reads an empty input and prints nothing. If you want both, use `tee out.txt`.
+
+@ 3046-13
+title: Difference between "$*" and "$@"
+topic: 7a
+marks: 5
+answer: A
+commands: "$*" "$@"
+
+Consider file: `script.sh` contains the following code:
+```
+#!/bin/bash
+for arg in "$*"; do
+    echo "Arg: $arg"
+done
+
+for arg in "$@"; do
+    echo "Arg2: $arg"
+done
+```
+from the terminal run the command:
+```
+./script.sh one "two three" four
+```
+What will be printed?
+
+A: Arg: one two three four
+Arg2: one
+Arg2: two three
+Arg2: four
+B: Arg: one
+Arg: two three
+Arg: four
+Arg2: one
+Arg2: two three
+Arg2: four
+C: Arg: one two three four
+Arg2: one two three four
+D: Arg: one
+Arg: two
+Arg: three
+Arg: four
+
+> `"$*"` joins all the arguments into one text, so the first loop runs only once. `"$@"` keeps each argument separate and whole, so the second loop runs three times and "two three" stays together. In scripts you almost always want `"$@"`.
+
+@ 3046-14
+title: Exit code of a function
+topic: 7a
+marks: 5
+answer: D
+commands: function $?
+like: 3132-41
+
+Execute the following script:
+```
+#!/bin/bash
+check() {
+   ls /nonexistent >/dev/null
+   echo "Done"
+}
+check
+echo $?
+```
+What will be the last two lines of output printed?
+
+A) `ls: cannot access '/nonexistent': No such file or directory` then `1`
+B) `ls: cannot access '/nonexistent': No such file or directory` then `0`
+C) `Done` then `1`
+D) `Done` then `0`
+
+> A function returns the exit status of its last command. That is `echo "Done"`, which worked, so `$?` is 0, although `ls` failed one line earlier. The message from `ls` does appear, because only output 1 was thrown away, but it comes before the last two lines.
+
+@ 3046-15
+title: case with ;;& and ;&
+topic: 7a
+marks: 5
+answer: A
+commands: case
+
+Execute the following script:
+```
+#!/bin/bash
+val=$(echo "report.txt" | sed 's/report/file/')
+case $val in
+   f*) echo "Starts with f" ;;&
+   *.txt) echo "Ends with .txt" ;;&
+   file.*) echo "File with extension" ;&
+   *) echo "Default case" ;;
+esac
+```
+What will be the output?
+
+A: Starts with f
+Ends with .txt
+File with extension
+Default case
+B: Starts with f
+Ends with .txt
+File with extension
+C: Ends with .txt
+File with extension
+Default case
+D: Starts with f
+Ends with .txt
+Default case
+
+> There are three ways to end a branch. `;;` leaves the `case`. `;;&` goes on testing the patterns below. `;&` runs the next branch without testing it. `val` is `file.txt`, so the first three patterns match one after another, and the last branch is run because of `;&`. All four lines are printed.
+
+@ 3046-16
+title: -eq with an empty variable
+topic: 6c
+marks: 5
+answer: B
+commands: [ ]
+
+`DEBUG` is a user-defined environment variable often used for conditional debugging. **$DEBUG** is **unset** before executing the following script.
+```
+#!/bin/bash
+if [ "$DEBUG" -eq 1 ]; then
+   echo "Debug Mode ON"
+fi
+```
+What is the output?
+
+A) Script prints "Debug Mode ON"
+B) Script exits with error
+C) Script prints nothing
+D) Script sets DEBUG=1 automatically
+
+> `-eq` compares numbers, so both sides must be numbers. An unset variable gives an empty text, and Bash complains: `integer expression expected`. A safe way to write it is `"${DEBUG:-0}"`, which uses 0 when nothing is set.
+! The message appears for that line only. The test counts as false and the script goes on, so it does not really stop. Among these options B is the closest, and it is the official answer.
+
+@ 3046-17
+title: Meaning of 0 3 * * * with >>
+topic: 8a
+marks: 5
+answer: B
+commands: crontab
+like: 3000-2 2955-14
+
+Consider the following Crontab Entry:
+```
+0 3 * * * /home/user/cleanup.sh >> /var/log/cleanup.log 2>&1
+```
+Which of the following statements about this crontab entry is **true**?
+
+A) The script will run at 3 PM every day and **append** output to cleanup.log.
+B) The script will run at 3 AM every day, and both standard output and errors will be **appended** to cleanup.log.
+C) The script will run every minute during the 3 AM hour.
+D) The script will run at 3 AM every day, and both standard output and errors will **overwrite** cleanup.log.
+
+> Minute 0 of hour 3 is 3 in the morning, once a day. 3 in the afternoon would be hour 15, and "every minute" would need a `*` in the first place. `>>` adds to the end of the file, and `2>&1` sends the errors there too.
+
+@ 3046-18
+title: Print only repeated lines
+topic: 9b
+marks: 5
+answer: A
+commands: awk
+
+If **file.txt** contains:
+```
+apple
+banana
+apple
+orange
+banana
+```
+What is the output of the following awk script
+```
+awk '{
+   lines[$0]++
+}
+END {
+   for (line in lines)
+      if (lines[line] > 1)
+         print line, lines[line]
+}' file.txt
+```
+
+A: apple 2
+banana 2
+B: apple 2
+banana 2
+orange 1
+C: apple
+banana
+orange
+D: apple banana orange
+
+> `lines[$0]++` keeps one counter for each different line. At the end only counters above 1 are printed: apple 2 and banana 2. orange appeared once, so it is skipped.
+
+@ 3046-19
+title: sed with an address pattern
+topic: 8b
+marks: 5
+answer: B
+commands: sed
+
+Consider the following sed command:
+```
+sed '/TEST/s/FAIL/PASS/g' results.log
+```
+What is the behavior of the above command?
+
+A) Replaces "FAIL" with "PASS" everywhere in the file
+B) Replaces "FAIL" with "PASS" only in lines containing "TEST"
+C) Deletes lines containing "TEST"
+D) Replaces "TEST" with "PASS"
+
+> What stands before the command is an address: it says which lines to work on. `/TEST/` picks lines with TEST in them, and on those lines `s/FAIL/PASS/g` changes every FAIL. Without the address it would change the whole file, which is option A.
+
+@ 3046-20
+title: Read the PS1 [\u@\h \w]
+topic: 10c
+marks: 5
+answer: A
+commands: PS1
+like: 2955-9 2956-9
+
+If the current user is **iitm**, current shell is **bash**, hostname is **linuxbox**, and working directory is **/home/iitm/projects**, and the prompt is changed as
+```
+export PS1="[\u@\h \w]$ "
+```
+How the prompt look like?
+
+A: [iitm@linuxbox /home/iitm/projects]$
+B: [linuxbox@iitm projects]$
+C: [\u@\h \w]$
+D: [iitm@projects linuxbox]$
+
+> Put each value in its place: `\u` is the user iitm, `\h` is the host linuxbox and `\w` is the working directory. The brackets, the `@` and the space are printed as they are.
+! A real Bash shortens the home directory to `~`, so you would see `[iitm@linuxbox ~/projects]$`. That is not an option, so A is the answer.
+
+@ 3046-21
+title: Backup name with a date
+topic: 6b
+marks: 5
+answer: A
+commands: tar date
+like: 3090-345 3132-37
+
+Backup files of the home directory are stored with timestamps. To create the backup file following command was run:
+```
+tar -czf backup-$(date +%Y%m%d%H%M).tar.gz /home/user
+```
+If the command executed on **21 Sep 2025, 14:35**, what would the backup file be named?
+
+A: backup-202509211435.tar.gz
+B: backup-2025-09-21-14-35.tar.gz
+C: backup-2025Sep211435.tar.gz
+D: backup-1435-21-09-2025.tar.gz
+
+> Replace each code by its value: `%Y` 2025, `%m` 09, `%d` 21, `%H` 14, `%M` 35. There is nothing between the codes, so nothing appears between the numbers. A capital `%M` is minutes and a small `%m` is the month. The name "Sep" would need `%b`.
+
+@ 3047-2
+title: List .conf files with full path
+topic: 6a
+marks: 5
+answer: B
+commands: find
+
+You are in **/etc**, with structure:
+```
+/etc
+├── config
+│   ├── httpd.conf
+│   └── nginx.conf
+└── cache
+```
+list only **.conf** files of the folder named **config** with absolute paths. Which command gives the correct output?
+
+A: ls config/*.conf
+B: find /etc/config -name "*.conf"
+C: echo $(ls config | grep .conf)
+D: cat config/*.conf
+
+> `find` prints every result starting with the path you gave it. Give it `/etc/config`, and the results are absolute paths. `ls config/*.conf` prints `config/httpd.conf`, which is relative. C prints names only, and D prints what is inside the files.
+
+@ 3047-3
+title: Common lines, saved in uppercase
+topic: 3b
+marks: 5
+answer: B D
+commands: comm sort uniq tee tr
+
+Inside **/tmp,** you have files named **fileA.txt** and **fileB.txt** with the contents:
+
+| fileA.txt | fileB.txt |
+|---|---|
+| apple | banana |
+| banana | cherry |
+| cherry | fig |
+| date | grape |
+
+You need to:
+
+1. Display lines that are common to both files.
+2. Store those common lines into a file named **common.txt** while also displaying them on screen.
+3. Convert all characters to uppercase in the stored file.
+
+Which command(s) achieve this?
+
+A: comm -12 <(sort fileA.txt) <(sort fileB.txt) | tee common.txt | tr 'a-z' 'A-Z' > common.txt
+B: comm -12 <(sort fileA.txt) <(sort fileB.txt) | tee >(tr 'a-z' 'A-Z' > common.txt)
+C: diff fileA.txt fileB.txt | tee common.txt | tr 'a-z' 'A-Z'
+D: cat fileA.txt fileB.txt | sort | uniq -d | tee >(tr 'a-z' 'A-Z' > common.txt)
+
+> `comm -12` hides the lines found in only one file and leaves the common ones. `uniq -d` on both files together also shows them, because a line in both files appears twice. `tee >(...)` prints on the screen and sends a copy into the command in brackets, which writes capitals to `common.txt`. In A two programs write to the same file at once and the screen stays empty. C shows the differences.
+
+@ 3047-4
+title: Count lines with ERROR
+topic: 3b
+marks: 5
+answer: A B D
+commands: grep wc awk
+
+You are in **/logs**, and the file **app.log** contains:
+```
+[INFO] Service started
+[ERROR] Disk full
+[WARN] Low memory
+[ERROR] Connection failed
+[INFO] Service stopped
+```
+You need to **count how many such lines exist containing ERROR (case-sensitive).**
+
+Which command(s) will work?
+
+A: grep "ERROR" app.log | wc -l
+B: grep -c "ERROR" app.log
+C: cat app.log | grep -i error | wc -l
+D: grep "ERROR" app.log | awk 'END{print NR}'
+
+> Three ways to count the same lines: `wc -l` counts what `grep` prints, `grep -c` counts by itself, and in awk `NR` at the end is the number of lines read. All give 2. C has `-i`, which ignores capitals, and the question asks for a case-sensitive count.
+
+@ 3047-5
+title: find with -exec mv
+topic: 6a
+marks: 5
+answer: B
+commands: find mv
+like: 3090-340 3132-29
+
+find the output of the following command in bash?
+```
+find . -name "*.sh" -exec mv {} Gamma/ \;
+```
+
+A) It renames all `.sh` files in the current directory to `Gamma.sh`.
+B) It finds all `.sh` files in the current directory and its subdirectories and moves them into the `Gamma` directory.
+C) It lists all `.sh` files inside the `Gamma` directory.
+D) It deletes all `.sh` files and saves their names into the `Gamma/` directory.
+
+> `find .` starts here and goes down through every subdirectory. For each match, `-exec` runs `mv`, with the file name in place of `{}`. The slash in `Gamma/` says that it is a directory, so the files are moved into it. `\;` marks the end of the command.
+
+@ 3047-6
+title: Total marks per student, highest first
+topic: 9b
+marks: 5
+answer: A B
+commands: awk sed sort
+like: 3046-6
+
+The file `marks.txt` contains the following data:
+
+(format: Name Subject Marks):
+```
+Alice Math 80
+Bob Physics 70
+Alice Physics 90
+Bob Math 60
+Charlie Math 75
+Charlie Physics 85
+```
+Do the following:
+
+1. Compute the total marks per student (sum of all subjects).
+2. Sort the results by total marks in descending order.
+
+Which of the following commands can achieve this?
+
+A: awk '{marks[$1]+=$3} END {for (name in marks) print name, marks[name]}' marks.txt | sort -k2 -nr
+B: sed -n 's/^\([^ ]*\) [^ ]* \([0-9]*\)$/\1 \2/p' marks.txt | awk '{s[$1]+=$2} END {for (n in s) print n, s[n]}' | sort -k2 -nr
+C: awk '{print $1, $3}' marks.txt | sort -k2 -nr | uniq -c
+D: sed 's/ /,/g' marks.txt | sort -t, -k3 -nr
+
+> A adds the third field under each name. B first uses `sed` to drop the subject, so the marks become the second field, and then does the same sum. Both end with a sort on the total, largest first. C only counts equal lines, and D sorts the six lines without adding anything.
+
+@ 3047-7
+title: Files made with && and ||
+topic: 1b
+marks: 5
+answer: 6
+commands: mkdir touch
+like: 3046-7
+
+Run the following command:
+```
+mkdir dir-{1..5} && touch dir-{1..3}/file{1..2}.txt || touch dir-{4..5}/file{1..2}.txt
+```
+If none of the directories or files exist initially, how many files will be created?
+
+> `mkdir` works, so the first `touch` runs and makes 2 files in each of 3 directories, which is 6. It succeeds too, so the part after `||` is skipped. The five directories are not files and are not counted.
+
+@ 3047-8
+title: Same word twice but not next to each other
+topic: 4a
+marks: 5
+answer: A B
+commands: awk grep
+like: 3091-380
+
+The file: **repeats.txt** contains:
+```
+apple orange apple
+banana banana
+fish fish
+cat jumped over cat
+Dog barked dog
+```
+Which of the following commands extracts lines by ignoring case sensitiveness where the same word appears twice but not consecutively.
+
+A: awk '{for(i=1;i<=NF;i++) for(j=i+2;j<=NF;j++) if(tolower($i)==tolower($(j))){print; next}}' repeats.txt
+B: grep -P -i '\b([[:alpha:]]+)\b(?:\s+\S+)+\s+\1\b' repeats.txt
+C: egrep "\b([a-z]+) .+ \1\b" repeats.txt
+D: egrep "\b([a-z]+) \1\b" repeats.txt
+
+> In A, `j` starts at `i+2`, so there is always at least one word between the two, and `tolower` ignores capitals. B asks for one or more words in between, and `-i` ignores capitals. C has no `-i` and misses "Dog barked dog". D finds words that stand right next to each other, the opposite of what is wanted.
+
+@ 3047-9
+title: grep -q followed by a pipe
+topic: 3a
+marks: 5
+answer: C
+commands: grep
+
+The file: **/home/user/users.txt contains:**
+```
+alice
+bob123
+charlie
+david99
+eve
+```
+The following command is executed
+```
+grep -q "^[a-z]\+$" /home/user/users.txt | grep "eve" && echo "All lowercase usernames"
+```
+What is the output?
+
+A) Prints **eve** and **All lowercase usernames**.
+B) Prints **All lowercase usernames** only.
+C) Prints nothing.
+D) Prints **eve** only.
+
+> `-q` means quiet: the first `grep` finds matches but prints nothing, so an empty stream goes into the pipe. The second `grep` cannot find `eve` in nothing and fails, and `&&` then skips the `echo`. The screen stays empty.
+
+@ 3047-10
+title: nano replace, cut and paste
+topic: 2a
+marks: 5
+answer: D
+commands: nano
+
+There are exactly 5 lines in the file: **fruits.txt** with contents:
+```
+apple
+banana
+apple
+grape
+apple
+```
+Perform the following tasks on a file: **fruits.txt** using nano editor:
+
+1. Ctrl+\ → Replace apple with mango → Press A (replace all).
+2. Move the cursor to the line containing the banana, press Ctrl+K (cut).
+3. Move the cursor to the end of the file, press Ctrl+U (paste) twice.
+
+What are the final contents of the file?
+
+A: mango
+grape
+mango
+banana
+banana
+B: mango
+banana
+mango
+grape
+mango
+C: mango
+mango
+grape
+mango
+D: mango
+mango
+grape
+mango
+banana
+banana
+
+> Do it step by step on paper. After the replacement: mango, banana, mango, grape, mango. `Ctrl+K` cuts the banana line: mango, mango, grape, mango. Pasting twice at the end adds banana two times. That gives six lines, which is D.
+
+@ 3047-11
+title: Alert when there is packet loss
+topic: 9b
+marks: 5
+answer: A B
+commands: awk grep ping
+
+When testing packet loss using **ping -c 5 example.com,** you got the following output.
+```
+--- example.com ping statistics ---
+5 packets transmitted, 0 received, 100% packet loss, time 4073ms
+```
+You want the system to print an alert only when packet loss > 0 %.
+
+Which of the following Bash one-liners correctly achieve this behavior?
+
+A: loss=$(ping -c 5 example.com |
+     grep -Eo '[0-9]+(\.[0-9]+)?%' | tail -1 | tr -d '%')
+if (( $(echo "$loss > 0" | bc -l) )); then echo "ALERT: Packet loss detected"; fi
+B: ping -c 5 example.com | awk '/packet loss/
+{match($0,/([0-9]+)%/,a);
+if(a[1]>0) print "ALERT: Packet loss detected"}'
+C: if [ "$(ping -c 5 example.com | grep -Eo '[0-9]+(\.[0-9]+)?%' | tail -1)" -gt 0 ]; then
+ echo "ALERT: Packet loss detected"
+fi
+D: ping -c 5 example.com | awk '/packet loss/
+{match($0,/([0-9]+(\.[0-9]+)?%)/,a);
+if(a[1]=="0%") print "ALERT: Packet loss detected"}'
+
+> The comparison needs a clean number. A removes the `%` with `tr` and lets `bc` compare, which also works for values like 0.5. B keeps only the digits in `a[1]` and tests `> 0`. In C the `%` is still there, so `-gt` stops with an error. D warns when the loss is 0%, which is the wrong way round.
+
+@ 3047-12
+title: Heredoc with quoted EOF
+topic: 7a
+marks: 5
+answer: C
+commands: cat heredoc
+
+After executing the following code:
+```
+VAR=hello
+cat <<EOF > out1.txt
+$VAR
+EOF
+
+cat <<'EOF' > out2.txt
+$VAR
+EOF
+```
+What do **out1.txt** and **out2.txt** contain?
+
+A) Both files contain **hello**.
+B) **out1.txt** contains **$VAR**, **out2.txt** contains **hello**.
+C) **out1.txt** contains **hello**, **out2.txt** contains **$VAR**.
+D) Both files contain **$VAR**.
+
+> A heredoc is normally treated like text in double quotes, so `$VAR` is replaced by hello. Quotes around the end word, `<<'EOF'`, switch that off, and the text is written exactly as it stands. Use the quoted form when you write a script from inside a script.
+
+@ 3047-13
+title: Exported and normal variables in a child script
+topic: 5a
+marks: 5
+answer: B
+commands: export
+like: 2956-20 2955-22
+
+Script **parent.sh** contains the code:
+```
+#!/bin/bash
+VAR1="inside"
+export VAR2="outside"
+bash child.sh
+```
+Script **child.sh** contains the code:
+```
+#!/bin/bash
+echo "VAR1=$VAR1"
+echo "VAR2=$VAR2"
+```
+execute the shell script **parent.sh**. What will be the output?
+
+A: VAR1=inside
+VAR2=outside
+B: VAR1=
+VAR2=outside
+C: VAR1=inside
+VAR2=
+D: VAR1=
+VAR2=
+
+> `bash child.sh` starts a new shell, and only exported variables are handed over. `VAR2` was exported and arrives. `VAR1` was not, so in the child it is simply empty. No error appears.
+
+@ 3047-14
+title: if with grep -q
+topic: 6c
+marks: 5
+answer: B
+commands: grep if
+
+Execute the following script:
+```
+#!/bin/bash
+if echo "Hello" | grep -q "He"
+then
+   echo "Match"
+else
+   echo "No Match"
+fi
+```
+What is the output?
+
+A: Hello
+Match
+B: Match
+C: Hello
+No Match
+D: No Match
+
+> `if` looks only at the exit status of the last command in the pipe. `grep -q` finds "He" in "Hello", stays silent and succeeds, so `Match` is printed. The word Hello went into the pipe, not to the screen, so A is wrong.
+
+@ 3047-15
+title: select menu with fall through
+topic: 7a
+marks: 5
+answer: A
+commands: select PS3 case
+
+Execute the following script:
+```
+#!/bin/bash
+PS3="Choose an option: "
+select opt in "Start" "Stop" "Restart" "Quit"
+do
+   case $opt in
+      Start) echo "Service started" ;;&
+      Stop) echo "Service stopped" ;;&
+      Restart) echo "Service restarted" ;&
+      Quit) echo "Exiting..." ; break ;;
+      *) echo "Invalid choice" ;;
+   esac
+done
+```
+Suppose the user enters:
+```
+3
+```
+What will be the output?
+
+A: Service restarted
+Exiting...
+B: Service restarted
+Exiting...
+Invalid choice
+C: Service restarted
+Exiting...
+Service restarted
+Exiting...
+D: Service restarted
+Service restarted
+Exiting...
+
+> `select` turns the number 3 into the third word, Restart. That branch ends with `;&`, which runs the next branch without testing it, so `Exiting...` follows. There `break` ends the loop, so nothing more is asked or printed.
+
+@ 3047-16
+title: Files owned by the user
+topic: 6c
+marks: 5
+answer: C
+commands: stat for
+
+Consider the bash script:
+```
+#!/bin/bash
+for file in "$LOG_DIR"/*.log
+do
+   if [ "$(stat -c %U "$file")" = "$USER" ]; then
+      echo "$file"
+   fi
+done
+```
+If **LOG_DIR=/var/log/myapp** and the user **alice** runs the script, which files will be printed?
+
+A) All files in /var/log/myapp
+B) Only files ending with .log
+C) Only .log files owned by alice
+D) Only .log files not owned by alice
+
+> There are two filters. The loop takes only names ending in `.log`. Then `stat -c %U` gives the owner of the file, and it must be equal to `$USER`, which is alice here. A file has to pass both.
+
+@ 3047-17
+title: Runs per day of */15
+topic: 8a
+marks: 5
+answer: 96
+commands: crontab
+like: 3091-392 2956-24
+
+Consider the following Crontab Entry:
+```
+*/15 * * * * /home/user/monitor.sh
+```
+How many times does the above script run in a day?
+
+> `*/15` in the minute place means minutes 0, 15, 30 and 45, so 4 runs in an hour. The day has 24 hours: 4 × 24 = 96.
+
+@ 3047-18
+title: Replace the second match in each line
+topic: 8b
+marks: 5
+answer: B
+commands: sed
+like: 3245-399 3169-435
+
+The file: **data.txt** contains:
+```
+apple banana apple grape apple
+apple apple orange apple
+banana apple apple
+```
+If the following sed script is run:
+```
+sed 's/apple/orange/2' data.txt
+```
+What will be the output?
+
+A: orange banana apple grape apple
+orange apple orange apple
+banana orange apple
+B: apple banana orange grape apple
+apple orange orange apple
+banana orange apple
+C: apple banana orange grape apple
+apple orange orange apple
+banana apple orange
+D: apple banana apple grape apple
+apple apple orange apple
+banana apple apple
+
+> The number 2 at the end means "change the second match in each line", and sed counts again from the start on every line. In line 1 the second apple is the one before grape. In line 2 it is the second word.
+! In line 3, `banana apple apple`, the second apple is the last word, so real sed prints `banana apple orange`, which is option C. The official answer key says B. Learn the rule, and know that the key has this mistake.
+
+@ 3047-19
+title: NF with two separators
+topic: 9a
+marks: 5
+answer: C
+commands: awk paste
+like: 3091-393
+
+The file: **data.txt** contains:
+```
+John:25,Engineer
+Alice-30,Doctor
+Bob:22-Artist,Canada
+Eve:28-Designer
+```
+What is the output of the following command
+```
+awk 'BEGIN { FS="[:-]" } { print NF }' data.txt | paste -s
+```
+
+A: 2 3 4 3
+B: 3 3 3 3
+C: 2 2 3 3
+D: 3 2 4 3
+
+> `[:-]` makes both `:` and `-` a separator. A comma is not one. The number of fields is always one more than the number of separators: John has 1, so 2 fields. Alice has 1, so 2. Bob has 2, so 3. Eve has 2, so 3.
+
+@ 3047-20
+title: Resolve a merge conflict
+topic: 10a
+marks: 5
+answer: B
+commands: git
+like: 3132-38 2956-7
+
+Two developers modify the same line in **app.py** on separate branches.
+
+When merging, Git reports conflicts.
+
+What is the correct next step to resolve this?
+
+A) Run **git reset --hard** to remove conflicts.
+B) Edit the conflicting file, remove conflict markers, then **git add** and **git commit**.
+C) Use **git stash** to hide conflicts.
+D) Run **git merge --abort** and push changes.
+
+> Git marks both versions in the file with `<<<<<<<`, `=======` and `>>>>>>>`. A person has to decide what the code should be: edit it, delete the markers, `git add` the file and commit. `reset --hard` throws work away, and `--abort` gives up the merge without solving anything.
+
+@ 3047-21
+title: Check if time is between 9 and 5
+topic: 6c
+marks: 5
+answer: A
+commands: date [ ]
+
+The following deployment script checks if the current time is between 9 AM and 5 PM.
+```
+HOUR=$(date +%H)
+if [ "$HOUR" -ge 9 ] && [ "$HOUR" -lt 17 ]; then
+   echo "Allowed deployment"
+else
+   echo "Not allowed"
+fi
+```
+If the script is run at **16:59**, what happens?
+
+A) Prints Allowed deployment
+B) Prints Not allowed
+C) Fails because %H is not numeric
+D) Always runs regardless of time
+
+> `%H` gives only the hour, so at 16:59 `HOUR` is 16. 16 is at least 9 and it is less than 17, so both tests pass. One minute later the hour is 17 and the answer changes. `%H` is always two digits from 00 to 23.

@@ -1,0 +1,361 @@
+# Jan 2025
+
+@ 3132-26
+title: Merge two files without duplicates
+topic: 9b
+marks: 7
+answer: B
+commands: sort awk
+
+What will be the output of the command
+```
+sort -n file1.txt file2.txt | awk '!seen[$1]++ {print $1, $2, $3}'
+```
+given the following content of file1.txt and file2.txt?
+
+| file1.txt | file2.txt |
+|---|---|
+| 101 John Doe | 102 Michael Johnson |
+| 103 Jane Smith | 103 Jane Smith |
+| 105 Emma Brown | 106 Lily Evans |
+| 107 William Harris | 107 William Harris |
+| 109 Oliver Lewis | 110 Sophia Turner |
+
+A: 101 John Doe
+103 Jane Smith
+105 Emma Brown
+107 William Harris
+109 Oliver Lewis
+102 Michael Johnson
+103 Jane Smith
+106 Lily Evans
+107 William Harris
+110 Sophia Turner
+B: 101 John Doe
+102 Michael Johnson
+103 Jane Smith
+105 Emma Brown
+106 Lily Evans
+107 William Harris
+109 Oliver Lewis
+110 Sophia Turner
+C: 101 John Doe
+102 Michael Johnson
+103 Jane Smith
+103 Jane Smith
+105 Emma Brown
+106 Lily Evans
+107 William Harris
+107 William Harris
+109 Oliver Lewis
+D: 101 John Doe
+103 Jane Smith
+106 Lily Evans
+107 William Harris
+110 Sophia Turner
+109 Oliver Lewis
+
+> `sort -n` puts both files together in the order of the ID. `!seen[$1]++` is true only the first time an ID appears, because after that the counter is no longer 0. So 103 and 107, which are in both files, are printed once. In order and without repeats: B, with 8 lines.
+
+@ 3132-27
+title: Weekday job that skips first and last day
+topic: 8a
+marks: 7
+answer: B
+commands: crontab date
+like: 3000-2 3169-432
+
+Schedule the script /home/user/backup.sh to meet the following requirements
+
+1. The job should run at the 2nd minute of every hour, but only during weekdays (Monday to Friday).
+2. Additionally, the job must not run during the first and last days of each month.
+3. It should execute a script located at /home/user/backup.sh and log the output to /var/log/backup.log (append mode).
+
+Which of the following exact **crontab** entry is used to schedule this job.
+
+A: 2 * * * 1-5 [ "$(date +\%d)" -gt 1 ] && [ "$(date +\%d)" -lt 31 ] && /home/user/backup.sh >> /var/log/backup.log 2>&1
+B: 2 * * * 1-5 [ "$(date +\%d)" -gt 1 ] && [ "$(date +\%d)" -lt $(date -d "$(date +\%Y-%m-1) +1 month -1 day" +\%d) ] && /home/user/backup.sh >> /var/log/backup.log 2>&1
+C: 2 * * 1-5 [ "$(date +\%d)" -gt 1 ] && [ "$(date +\%d)" -lt $(date -d "$(date +\%Y-%m-1) +1 month -1 day" +\%d) ] && /home/user/backup.sh > /var/log/backup.log
+D: 2 * * 1-5 [ "$(date +\%d)" != "1" ] && [ "$(date +\%d)" != "31" ] && /home/user/backup.sh >> /var/log/backup.log
+
+> Count the time fields first: a crontab line needs five. C and D have only four, so they are out. A takes 31 as the last day, which is wrong for February, April and all the other shorter months. B works out the real last day: the first of this month, plus one month, minus one day. It also appends with `>>`.
+
+@ 3132-28
+title: What a word count awk script does
+topic: 9b
+marks: 7
+answer: B
+commands: awk
+like: 3244-300
+
+```
+#!/usr/bin/awk -f
+{
+   for (i = 1; i <= NF; i++) {
+      word = tolower($i)
+      gsub(/[^a-z]/, "", word)
+      if (word != "")
+         freq[word]++
+   }
+}
+
+END {
+   for (word in freq) {
+      printf "%-15s %d\n", word, freq[word]
+   }
+}
+```
+What is the primary purpose of this AWK script?
+
+A) To convert contents of file to lowercase.
+B) To count the frequency of each word in a text file.
+C) To count the number of lines in a file.
+D) To replace all non-alphabetic characters in a file.
+
+> For every word: make it lowercase, remove everything that is not a letter, and add one to its counter. At the end each word is printed with its count. A and D describe steps on the way. The purpose is what comes out at the end, a word count.
+
+@ 3132-29
+title: find .log files and move them
+topic: 6a
+marks: 7
+answer: C
+commands: find mv
+like: 3047-5 3090-340
+
+What does the following script do
+```
+find /home -type f -name "*.log" -exec mv {} /sample/logs/ \;
+```
+
+A) Deletes all .log files in /home.
+B) Lists all .log files in /sample/logs.
+C) Finds all .log files and backs them up.
+D) Renames .log files to .bak in /home.
+
+> `find` looks for regular files ending in `.log` anywhere below `/home`, and runs `mv` on each, which puts it into `/sample/logs/`. Nothing is deleted, listed or renamed to `.bak`.
+! "Backs them up" is loose wording: `mv` moves the files, so no copy stays behind. The other options are plainly wrong, so C is the official answer. A true backup would use `cp`.
+
+@ 3132-30
+title: Change and extend lines starting with error
+topic: 8b
+marks: 6
+answer: D
+commands: sed
+like: 3207-402 240901-5
+
+Select a single **sed** command to achieve the following.
+
+a) Find all lines that start with the word "error".
+
+b) Replace the word "error" with "warning" only on those lines.
+
+c) Append " - needs review" to the end of those same lines.
+
+A: sed '/error/s/^/warning/; /error/s/$/ needs review/' file.txt
+B: sed '/^error/s/^[^ ]*/warning/; /^error/s/$/ needs review/' file.txt
+C: sed '/^error/s/^error/warning/; /^warning/s/$/ - needs review/' file.txt
+D: sed '/^error/s/$/ - needs review/; /^error/s/^error/warning/' file.txt
+
+> The order is the point. D adds the ending first, while the line still begins with "error", and changes the word afterwards. In B the word is changed first, so the second search for `^error` finds nothing, and the `- ` is missing too. A has no `^` and matches "error" anywhere in the line.
+! C prints the same for a simple file, but it also changes lines that began with "warning" from the start, which was not asked for. The official answer is D.
+
+@ 3132-31
+title: Remove read permission with bit operators
+topic: 5b
+marks: 6
+answer: C
+commands: $(()) chmod
+
+Consider current_permissions contain the present permissions of a file. Which of the following shell script statement calculate the new permissions by removing the read permission?
+
+A: new_permissions=$((current_permissions | ~0444))
+B: new_permissions=$((current_permissions&0444))
+C: new_permissions=$((current_permissions& ~0444))
+D: new_permissions=$((current_permissions | 0444))
+
+> `0444` is read for user, group and others. `~` turns every bit around, so `~0444` is everything except the read bits. `&` keeps only what is in both, so the read bits go and the rest stays. `|` can only add bits: D would give read permission. B keeps only the read bits.
+
+@ 3132-32
+title: Established connections on port 80
+topic: 2b
+marks: 6
+answer: B
+commands: netstat
+
+Select a command to find all established suspicious TCP connections on port 80 using netstat
+
+A: netstat -tuln | grep LISTEN
+B: netstat -an | grep ':80 ' | grep ESTABLISHED
+C: netstat -r | grep ESTAB
+D: netstat -r | grep LISTEN
+
+> `-a` shows all connections and `-n` shows numbers instead of names. Then the two filters keep port 80 and the state ESTABLISHED. The space after `:80 ` matters: without it `:8080` would match too. LISTEN means a program is waiting and nobody is connected yet, and `-r` shows the routing table.
+
+@ 3132-33
+title: vi replace in lines 10 to 20
+topic: 2a
+marks: 6
+answer: D
+commands: vi
+
+Which of the following vi command is used to replace the word 'apple' with 'orange' only in lines 10 to 20 of a file, and appear at the beginning or end of the line, without case sensitive and without user interaction.
+
+A: :10,20s/^apple\|apple$/ORANGE/ci
+B: :10,20s/^apple|apple$/ORANGE/gc
+C: :s/^apple\|apple$/orange/gci
+D: :10,20s/^apple\c\|apple$\c/orange/gi
+
+> Tick off the conditions. `10,20` gives the lines. `^apple` is the beginning, `apple$` the end, and `\|` means "or" in vi. `i` ignores capitals. The flag `c` asks for a yes each time, which is not wanted, so A, B and C are out. A and B also write ORANGE in capitals, and C works only on the current line.
+
+@ 3132-34
+title: Regex for prices like $3.45 or $400
+topic: 4a
+marks: 6
+answer: D
+
+Which of the following regular expression matches any price of the form of $3.45 or $23.32 or $400 in bash script
+
+A: ^\$[0-9]{2,}(\.[0-9]{2})?$
+B: ^\$[0-9]+\.[0-9]{3,}$
+C: ^\$[0-9]+\.[0-9]{0,2}$
+D: ^\$[0-9]+(\.[0-9]{2})?$
+
+> `\$` is a real dollar sign, `[0-9]+` is one or more digits, and `(\.[0-9]{2})?` is a dot with two digits that may be missing. That covers all three. A wants at least two digits before the dot, so $3.45 fails. B and C insist on a dot, so $400 fails.
+
+@ 3132-35
+title: diff of two files written by tee
+topic: 3a
+marks: 6
+answer: B
+commands: file tee diff
+like: 3001-5
+
+What is the output of the following command
+```
+file date | tee file1 file2 | diff file1 file2
+```
+
+A) Display the today’s date
+B) Nothing is printed
+C) list all the lines of file1 that do not match file2
+D) 0
+
+> `tee` writes the same text into file1 and file2. `diff` compares the two files, finds no difference and stays silent. It pays no attention to what comes through the pipe, because it was given two file names.
+
+@ 3132-36
+title: Swap first two CSV fields
+topic: 8b
+marks: 6
+answer: B
+commands: sed
+like: 2955-15
+
+What does the following sed script do?
+```
+sed 's/^\([^,]*\),\([^,]*\),\(.*\)/\2,\1,\3/' file.csv
+```
+
+A) Deletes the first two fields in the CSV file.
+B) Swaps the first and second fields of the CSV file.
+C) Adds a new field to the CSV file.
+D) Replaces all commas in the CSV file with spaces.
+
+> `[^,]*` means "everything up to the next comma". So group 1 is the first field, group 2 the second, and group 3 the rest of the line. The replacement writes them as 2, 1, 3, so the first two change places.
+
+@ 3132-37
+title: tar with an excluded folder
+topic: 6b
+marks: 6
+answer: A
+commands: tar
+like: 3090-345 3091-395
+
+What does the following shell command do?
+```
+tar --exclude='/remove/sample' -czvf backup.tar.gz /remove
+```
+
+A) Compresses the /remove directory into a tarball, excluding the /sample subdirectory, and names it backup.tar.gz.
+B) Deletes the /sample subdirectory before creating a compressed tarball of /remove.
+C) Extracts the contents of backup.tar.gz to /remove, excluding the /sample directory.
+D) Lists the contents of /remove, ignoring the /sample subdirectory.
+
+> `-c` creates, `-z` compresses, `-v` shows the names while working and `-f` names the archive. `/remove` is packed, and `--exclude` leaves out the directory `sample` inside it. The name "remove" is there to mislead you: tar deletes nothing.
+
+@ 3132-38
+title: Resolve a conflict without losing work
+topic: 10a
+marks: 6
+answer: C
+commands: git
+like: 3047-20 3000-19
+
+You are working in a team with multiple developers using Git. One of your colleagues has created a feature branch from main, but over time, the main branch has received several commits. Your colleague is now attempting to merge the feature branch into main, but a conflict arises in a file that was modified both in the main branch and in the feature branch.
+
+How would you resolve the conflict, ensuring that the feature branch is up-to-date with the latest changes from main and that no work is lost? Additionally, how would you ensure that this situation is prevented in the future?
+
+A) a. Merge the feature branch into main without updating main. Resolve conflicts directly in the merge commit. b. Regularly merge main into the feature branch to avoid future conflicts.
+B) a. Switch to the feature branch and run git pull origin feature-branch. b. Resolve the conflict directly in main, then push the changes.
+C) a. Ensure main is up-to-date by pulling the latest changes. b. Switch to the feature branch and merge main into it. c. Resolve the conflicts, commit the changes, and push the feature branch. d. Merge the feature branch into main via a pull request. e. Prevent future conflicts by encouraging regular updates between branches.
+D) a. Merge the feature branch into main without resolving conflicts. b. Use git reset to undo any conflicts and continue with the merge.
+
+> Bring main up to date, merge it into the feature branch, and solve the conflict there. main stays clean the whole time, nothing is lost, and the finished branch goes in through a pull request. Doing this often keeps the conflicts small. Commands like `git reset` make the conflict disappear together with the work.
+
+@ 3132-39
+title: Print var1, var2, var3 in a loop
+topic: 5b
+marks: 6
+answer: B E
+commands: eval echo
+
+There are 3 variable defined as
+```
+var1="Madras"
+var2="IITM"
+var3="NPTEL"
+```
+Which of the following options are correct to display the values of above three variables when the script is run in bash?
+
+A: for i in {1..3}; do
+   echo \$var$i
+done
+B: for i in {1..3}; do
+   eval echo \$var$i
+done
+C: i=3
+eval echo $var{1..$i}
+D: for i in {1..3}; do
+   echo var$i
+done
+E: echo $var{1..3}
+
+> `eval` reads a line twice. The first time gives `echo $var1`, the second time puts in the value, so B works. In E the braces are expanded before variables, so the line becomes `echo $var1 $var2 $var3`. A prints the text `$var1`, and D prints `var1`. In C the braces need plain numbers, so `{1..$i}` is not expanded in time.
+
+@ 3132-40
+title: Value of BASH_SUBSHELL
+topic: 7a
+marks: 6
+answer: 3
+commands: BASH_SUBSHELL
+
+The value of the BASH_SUBSHELL after executing the following command
+```
+$ (ls;(date;(file *|echo $BASH_SUBSHELL)))
+```
+
+> `BASH_SUBSHELL` says how many shells deep you are. Every pair of round brackets goes one level down. There are three pairs around the last `echo`, so it prints 3.
+
+@ 3132-41
+title: Exit code bigger than 255
+topic: 7a
+marks: 6
+answer: 149
+commands: sh $?
+like: 3000-12 3046-14
+
+What is the output of the following command
+```
+sh -c 'exit 405'; echo $?
+```
+
+> An exit status is one byte, so it can only be 0 to 255. Larger numbers start again from 0: 405 − 256 = 149.

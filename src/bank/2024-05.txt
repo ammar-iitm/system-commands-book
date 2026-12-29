@@ -1,0 +1,1120 @@
+# May 2024
+
+@ 240901-1
+title: Function to check usernames and emails
+topic: 7a
+marks: 8
+answer: A
+commands: function read IFS
+like: 3207-397
+
+A function called `validate_entries` is designed to check if each line in a given file follows a specific format. Each line should have a username followed by an email address, separated by a comma (","). The username should consist of only alphabets, and the email should be in a valid format (e.g., user@example.com). If the file is correctly formatted, the function should print the filename followed by "VALID"; otherwise, it should print the filename followed by "INVALID". From the following options, choose the one that will achieve this.
+
+A: validate_entries() {
+    filename="$1"
+    status="VALID"
+    while IFS=, read -r username email; do
+        if [[ $username =~ ^[a-zA-Z]+$ ]] && [[ $email =~ ^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$ ]]; then
+            continue
+        else
+            status="INVALID"
+            break
+        fi
+    done < "$filename"
+
+    echo "$filename $status"
+}
+B: validate_entries() {
+    filename="$1"
+    status="VALID"
+    while IFS=, read -r username email; do
+        if [[ $username =~ ^[a-zA-Z]+$ ]] && [[ $email =~ ^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$ ]]; then
+            status="INVALID"
+            break
+        else
+            continue
+        fi
+    done < "$filename"
+
+    echo "$filename $status"
+}
+C: validate_entries() {
+    filename="$1"
+    status="INVALID"
+    while IFS=, read -r username email; do
+        if [[ $username =~ ^[a-zA-Z]+$ ]] && [[ $email =~ ^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$ ]]; then
+            status="VALID"
+            break
+        fi
+    done < "$filename"
+
+    echo "$filename $status"
+}
+D: validate_entries() {
+    filename="$1"
+    status="INVALID"
+    while IFS=, read -r username email; do
+        if [[ $username =~ ^[a-zA-Z]+$ ]] && [[ $email =~ ^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$ ]]; then
+            status="VALID"
+            continue
+        fi
+    done < "$filename"
+
+    echo "$filename $status"
+}
+
+> "Every line must be right" means: begin with VALID and change your mind at the first bad line. A does this. A good line goes on with `continue`, a bad one sets INVALID and stops. B has the two branches the wrong way round. C and D say VALID as soon as one good line is found, whatever the other lines look like.
+
+@ 240901-2
+title: Add and then remove an array element
+topic: 5b
+marks: 8
+answer: D
+commands: array unset
+like: 3207-399
+
+Consider the following script:
+```
+#!/bin/bash
+numbers=(2 4 6 8 10)
+numbers+=("12")
+unset 'numbers[5]'
+echo "${numbers[@]}"
+```
+**What will be the output of the script?**
+
+A: 2 4 6 8 10 12
+B: 2 6 8 10 12
+C: 2 4 6 8 12
+D: 2 4 6 8 10
+
+> `+=` adds 12 at the end: 2 4 6 8 10 12. Counting starts at 0, so `numbers[5]` is the sixth element, which is the 12 just added. `unset` removes it, and the array looks as it did at the beginning.
+
+@ 240901-3
+title: A failed command still empties the file
+topic: 3a
+marks: 8
+answer: C
+commands: echo cat
+like: 3207-400
+
+Consider the following commands executed sequentially in bash terminal:
+```
+$ ls -l
+total 0
+-rw-r--r-- 1 user1 user1 0 Aug 13 05:51 itemA
+-rw-r--r-- 1 user1 user1 0 Aug 13 05:51 itemB
+$ echo "Start of the script" > output.log
+$ cat itemC > output.log
+cat: itemC: No such file or directory
+$ echo "End of the script" >> output.log
+```
+What will be the contents of the `output.log` file at the end of execution?
+
+A: Start of the script
+End of the script
+B: cat: itemC: No such file or directory
+End of the script
+C: End of the script
+D) The `output.log` will be empty
+
+> The shell handles `>` before it starts the command: it empties `output.log`, and only then does `cat` run and fail. So the first line is already gone. The error went to the screen, because `>` takes only normal output. `>>` then adds the last line to an empty file.
+
+@ 240901-4
+title: Kill the non-root process with most CPU time
+topic: 3d
+marks: 8
+answer: B
+commands: ps kill sort awk
+like: 3207-401 3244-292
+
+Select the command that kills the process not owned by the user `root` and consumes the maximum CPU time. Assume you have the permission to kill any process.
+
+**Hint:**
+
+- The 10th column of the output of `ps aux` command (TIME) contains the total CPU time used by the process.
+- The `ps aux` command can list all the processes owned by all the users.
+```
+$ ps aux | head -5 # get the first 5 lines
+USER    PID %CPU %MEM   VSZ   RSS TTY   STAT START  TIME COMMAND
+root      1  0.0  0.1 21416 13004 ?     Ss   11:26  0:00 /sbin/init
+root      2  0.0  0.0     0     0 ?     S    11:26  0:00 [kthreadd]
+root      3  0.0  0.0     0     0 ?     S    11:26  0:00 [pool_workqueue_release]
+priya  2336  0.0  0.0 11396  2744 tty1  S+   11:29  0:00 cat
+$ ps aux | head -5 | sort -k2,2 -rn # sorted by second column in reverse order
+priya  2336  0.0  0.0 11396  2744 tty1  S+   11:29  0:00 cat
+root      3  0.0  0.0     0     0 ?     S    11:26  0:00 [pool_workqueue_release]
+root      2  0.0  0.0     0     0 ?     S    11:26  0:00 [kthreadd]
+root      1  0.0  0.1 21416 13004 ?     Ss   11:26  0:00 /sbin/init
+USER    PID %CPU %MEM   VSZ   RSS TTY   STAT START  TIME COMMAND
+```
+
+A: kill $(
+    ps aux |
+    head -1 |
+    sort -k10,10 -r |
+    grep -v '^root\b' |
+    sed 1d |
+    awk '{print $2}'
+)
+B: kill $(
+    ps aux |
+    sed 1d |
+    sort -k10,10 -rn |
+    grep -v '^root\b' |
+    head -1 |
+    awk '{print $2}'
+)
+C: kill $(
+    ps aux |
+    sed 1d |
+    sort -k10,10 -r |
+    grep -v '^root\b' |
+    head -1 |
+    awk '{print $2}'
+)
+D: kill $(
+    ps aux |
+    grep -v '^root\b' |
+    sort -k10,10 -rn |
+    sed 1d |
+    awk '{print $2}' |
+    head -1
+)
+
+> Follow the lines. B removes the header, sorts by CPU time as numbers with the largest first, drops root's processes, takes the top line and prints its PID. A keeps only the header at the start. C sorts as text, where `9:00` comes above `10:00`. D uses `sed 1d` after the sort, which throws away the very process you are looking for.
+
+@ 240901-5
+title: Replace in lines 5 to 25
+topic: 8b
+marks: 8
+answer: C
+commands: sed
+like: 3207-402 3169-435
+
+Which of the following commands will change the word Alice with Rabbit for the range of lines starting from 5 to 25.
+
+A: sed '5~25 s/Alice/Rabbit/' file.txt
+B: sed '5-25 s/Alice/Rabbit/' file.txt
+C: sed '5,25 s/Alice/Rabbit/' file.txt
+D: sed '5 s/Alice/Rabbit/; 25 s/Alice/Rabbit/' file.txt
+
+> A range in sed is written with a comma: `5,25`. `5~25` means "line 5, then every 25th line after it", so 5, 30, 55. A hyphen is not allowed there at all. D changes only the two lines 5 and 25 and nothing between them.
+
+@ 240901-6
+title: Append the sum of all fields with a function
+topic: 9b
+marks: 8
+answer: B C
+commands: awk
+like: 3001-3 3168-307
+
+Which of the following `awk` commands will display the contents of `data.txt` with the sum of all the fields' numeric values appended at the end of each line? (Select all that apply):
+
+`data.txt`:
+```
+10 20 30
+5 15 25
+7 8 9
+```
+*Expected Output*
+```
+10 20 30 60
+5 15 25 45
+7 8 9 24
+```
+
+A: awk 'function sum(arr) { s=0; for(i=1; i<=length(arr); i++) s+=arr[i]; return s } {print $0, sum($0)}' data.txt
+B: awk 'function sum() { s=0; for(i=1; i<=NF; i++) s+=$i; return s } {print $0, sum()}' data.txt
+C: awk 'function sum(line) { s=0; for(i=1; i<=NF; i++) s+=$i; return s } {print $0, sum($0)}' data.txt
+D: awk 'function sum() { s=0; for(i=1; i<=NR; i++) s+=$i; return s } {print $0, sum()}' data.txt
+
+> To add up a line you walk through its fields, and `NF` says how many there are. B and C do exactly that. C also passes the line to the function, which does no harm. A treats `$0`, a piece of text, as an array, and awk stops with an error. D uses `NR`, the line number, so on line 1 it adds only one field.
+
+@ 240901-7
+title: Move files missing from the other folder
+topic: 6c
+marks: 8
+answer: E F
+commands: for grep mv
+like: 3207-403
+
+The contents of the current working directory are as follows:
+```
+$ ls -R
+.:
+folder1  folder2
+
+./folder1:
+itemA  itemB  itemC  itemD
+
+./folder2:
+itemC  itemD  itemE  itemF
+```
+After running the following script, which files will be moved from `folder2` to `folder1`? (Select all that apply):
+```
+cd folder2
+for item in *; do
+    if ! ls ../folder1 | grep -q $item; then
+        mv $item ../folder1
+    fi
+done
+```
+
+A) itemA
+B) itemB
+C) itemC
+D) itemD
+E) itemE
+F) itemF
+
+> The loop goes through folder2: itemC, itemD, itemE, itemF. The `!` means "if the name is not found in folder1". itemC and itemD are already there, so they stay. itemE and itemF are missing there, so they are moved.
+
+@ 240901-8
+title: Print lines containing a word
+topic: 9a
+marks: 8
+answer: A B C D
+commands: grep sed awk
+like: 3207-404
+
+You have the following text in a file named `input.txt`:
+```
+apple pie
+banana bread
+cherry tart
+apple turnover
+banana muffin
+cherry pie
+```
+Which of the following commands will print only the lines containing the word "apple" from the file `input.txt`? (Select all that apply):
+
+A: grep 'apple' input.txt
+B: sed -n '/apple/p' input.txt
+C: awk '/apple/ {print $0}' input.txt
+D: awk '{if ($0 ~ /apple/) print $0}' input.txt
+E: sed 's/apple/fruit/' input.txt
+
+> The same job in three tools. `grep` does it by itself, sed needs `-n` together with `p`, and awk can write the pattern in front or inside an `if`. E has no `-n`, so it prints all six lines, and it also changes apple into fruit.
+
+@ 240901-9
+title: Input that matches a regex and breaks the loop
+topic: 4a
+marks: 8
+answer: A C D F
+
+For the following `while` loop, select the standard input(s) from the following options that breaks the loop.
+```
+while read line; do
+    pat='^([A-Z][a-z]{2,5})\s([0-9]{3})$'
+    [[ $line =~ $pat ]] && break
+done
+```
+
+A: Hello 123
+B: Hi 4567
+C: World 789
+D: Abc 001
+E: Test123
+F: Qwert 007
+
+> The line must be: one capital letter, 2 to 5 small letters, one space, exactly 3 digits, and nothing else. `Hi` has only one small letter and `4567` has four digits. `Test123` has no space. The other four fit, even `Abc 001`, because the pattern looks at digits and not at the value.
+
+@ 240901-10
+title: Replace find with a loop
+topic: 6a
+marks: 8
+answer: A B D
+commands: find for
+like: 3207-406
+
+You need to replicate the following `find` command using a bash script without using the `find` command:
+```
+find /usr/local/bin/ -type f -executable -mindepth 1 -maxdepth 1
+```
+Which of the following bash scripts correctly replicates the functionality of the `find` command? (Select all that apply):
+
+Note:
+
+- -f unary operator tests for file
+- -x unary operator checks for executable
+- -d unary operator checks for directory
+
+A: #!/bin/bash
+
+for file in /usr/local/bin/*; do
+    if [[ -f "$file" && -x "$file" ]]; then
+        echo "$file"
+    fi
+done
+B: #!/bin/bash
+
+for file in $(ls /usr/local/bin/*); do
+    if [[ -f "$file" && -x "$file" ]]; then
+        echo "$file"
+    fi
+done
+C: #!/bin/bash
+
+for dir in /usr/local/bin/*; do
+    if [[ -d "$dir" && -x "$dir" ]]; then
+        echo "$dir"
+    fi
+done
+D: #!/bin/bash
+
+for file in /usr/local/bin/*; do
+    if [[ -x "$file" ]]; then
+        echo "$file"
+    fi
+done
+
+> Translate each part: `-type f` becomes `-f`, `-executable` becomes `-x`, and depth 1 means that the loop looks only directly inside the directory. A and B test both. C asks for directories, which is wrong.
+! D tests only `-x`, and a directory normally has that permission too, so it would print directories as well. The official answer still includes D, perhaps because this directory usually holds only files.
+
+@ 240901-11
+title: Remove HTML tags
+topic: 8b
+marks: 8
+answer: A C
+commands: sed awk
+like: 3207-407
+
+From the following option select the correct command which will remove all the html tags. A sample html file is provided for your reference.
+
+**Sample Input**
+```
+A <b>table</b> is an arrangement of
+<a href="/wiki/Information" title="Information">information</a> or
+<a href="/wiki/Data" title="Data">data</a>,
+```
+**Sample Output**
+```
+A table is an arrangement of information or data,
+```
+
+A: sed 's/<[^>]*>//g' file.html
+B: sed 's/<[^>].*//g' file.html
+C: awk '{gsub(/<[^>]*>/, ""); print}' file.html
+D: awk '{gsub(/<[^>].*>/, ""); print}' file.html
+
+> `<[^>]*>` means: an opening `<`, anything that is not `>`, and then the `>`. It stops at the end of one tag and leaves the text alone. In B and D `.*` runs on as far as it can and swallows the text between the tags too. `g` in sed and `gsub` in awk repeat it for every tag in the line.
+
+@ 240901-12
+title: IDs present in both files
+topic: 9b
+marks: 8
+answer: A D
+commands: awk
+like: 3207-408
+
+In a school, two different tests were conducted on two separate days. The files `day1.csv` and `day2.csv` contain the data of student IDs and their scores for each day. Select the AWK script that will identify and print the student IDs of those who appeared for the test on both days. The files `day1.csv` and `day2.csv` will be passed as arguments respectively. Refer to the provided sample below.
+
+`day1.csv`:
+```
+student_id,score
+101,85
+102,78
+103,92
+104,88
+105,76
+106,90
+```
+`day2.csv`:
+```
+student_id,score
+101,80
+103,89
+105,91
+107,83
+108,75
+```
+*Expected Output*
+```
+student_id
+101
+103
+105
+```
+Which of the following AWK scripts will correctly produce the expected output? (Select all that apply):
+
+A: BEGIN {FS=","}
+FNR == NR {students[$1]=$1; next}
+students[$1] {print students[$1]}
+B: BEGIN {FS=","}
+FNR != NR {students[$1]=$1; next}
+students[$1] {print students[$1]}
+C: BEGIN {FS=","}
+FNR == NR {students[$1]=$1; next}
+students[$1] {print}
+D: BEGIN {FS=","}
+FNR == NR {students[$1]++; next}
+students[$1] {print $1}
+
+> `FNR == NR` is true only while the first file is being read. There the IDs are remembered, and `next` skips the rest. In the second file a line is printed only if its ID was remembered. A stores the ID and D stores a count, and both are "true". C prints the whole line with the score. B has the test the wrong way round.
+
+@ 240901-13
+title: Package name and architecture from a log
+topic: 4a
+marks: 8
+answer: A D
+commands: grep
+like: 3207-409
+
+Which of the following commands can be used to extract only the package name and its architecture from the log file, as shown in the desired output? (Select all that apply)
+
+*Sample Log file*
+```
+2023-12-09 status installed nginx-core:amd64 1.18.0-6ubuntu14.4
+2023-12-09 configure libnginx-mod-http-lua:amd64 1.18.0-6ubuntu14.4 <none>
+2023-12-09 status unpacked libnginx-mod-http-lua:amd64 1.18.0-6ubuntu14.4
+2023-12-09 status half-configured libnginx-mod-http-lua:amd64 1.18.0-6ubuntu14.4
+```
+*Desired output*
+```
+nginx-core:amd64
+libnginx-mod-http-lua:amd64
+libnginx-mod-http-lua:amd64
+libnginx-mod-http-lua:amd64
+```
+
+A: grep -oE '[[:alnum:]-]+:[[:alnum:]]+' log.txt
+B: grep -oE '[[:alnum:]]+:[[:alnum:]]+' log.txt
+C: grep -o '[a-zA-Z0-9]*:[a-zA-Z0-9]*' log.txt
+D: grep -o '[a-zA-Z0-9-]*:[a-zA-Z0-9]*' log.txt
+
+> The package names contain hyphens, so the set before the colon needs a `-`. A and D have it. B and C stop at the hyphen and return only `core:amd64` or `lua:amd64`. Inside square brackets the hyphen stands last, so that it is not read as a range.
+
+@ 240901-14
+title: Time taken by parallel tasks
+topic: 3d
+marks: 8
+answer: 5
+commands: sleep wait &
+like: 3207-410
+
+**Consider the following bash script:**
+```
+#!/usr/bin/bash
+
+(sleep 5; echo "Task 1 done") &
+(sleep 1; echo "Task 2 done") &
+(sleep 3; echo "Task 3 done") &
+wait #the commands waits till all the background process are complete
+echo "All tasks completed"
+```
+How many seconds will it take before the string "All tasks completed" is printed?
+
+> The `&` starts each task in the background, so all three run at the same time. `wait` stays until the slowest has finished, and that is the one with 5 seconds. Adding them up to 9 would be right only without the `&`.
+
+@ 240901-15
+title: Files changed in the last 7 days
+topic: 6a
+marks: 8
+answer: 4
+commands: find
+like: 3207-411
+
+Consider the following command:
+```
+find /var/www/html -type f -name "*.html" -mtime -7 | wc -l
+```
+Given the following output from `ls -l` in the `/var/www/html` directory:
+```
+$ date
+Tue Aug 13 11:52:38 IST 2024
+$ ls -l
+-rw-r--r-- 1 user group 1024 Aug  7 12:00 index.html
+-rw-r--r-- 1 user group 2048 Aug 10 09:30 about.html
+-rw-r--r-- 1 user group 4096 Aug 12 15:45 contact.html
+-rw-r--r-- 1 user group 1024 Jul 25 11:00 services.html
+-rw-r--r-- 1 user group 2048 Aug  5 08:20 products.html
+-rw-r--r-- 1 user group 1024 Aug 13 17:50 faq.html
+-rw-r--r-- 1 user group 4096 Aug  3 14:00 privacy.html
+```
+How many `.html` files will the `find` command count?
+
+Hint:
+
+- **-type c** File is of type c: b is a block (buffered) special file, c a character (unbuffered) special file, d a directory, p a named pipe (FIFO), f a regular file.
+- **-mtime n** File's data was last modified `n*24` hours ago. See the comments for -atime to understand how rounding affects the interpretation of file modification times.
+
+> `-mtime -7` means changed less than 7 × 24 hours ago. It is 13 August, so the limit is 6 August at 11:52. index (7 August), about, contact and faq are newer, which makes 4. products (5 August), privacy and services are older.
+
+@ 3207-397
+title: Function to check a file's format
+topic: 7a
+marks: 8
+answer: A
+commands: function read IFS
+like: 240901-1
+
+A function called `file_check` which takes a file name as an argument and tests if the file has two fields separated by a colon (":"). The first column should have alphabets while the second column should have a hexadecimal code. If the file is correctly formatted, print the file name followed by PASSED; otherwise, print the file name followed by FAILED. From the Following options choose the one which will achieve that.
+
+Note: The passed file path is valid and the minimum hexadecimal characters on second field is 8
+
+A: file_check() {
+    filename="$1"
+    var=True
+    while IFS=: read -r field1 field2; do
+        if [[ $field1 =~ [a-zA-Z] ]] && [[ $field2 =~ [0-9a-fA-F]{8} ]]; then
+            continue
+        else
+            var=False
+            break
+        fi
+    done < "$filename"
+
+    if [[ $var == "True" ]]; then
+        echo "$filename PASSED"
+    else
+        echo "$filename FAILED"
+    fi
+}
+B: file_check() {
+    filename="$1"
+    var=True
+    while IFS=: read -r field1 field2; do
+        if [[ $field1 =~ [a-zA-Z] ]] && [[ $field2 =~ [0-9a-fA-F]{8} ]]; then
+            break
+        else
+            var=False
+            continue
+        fi
+    done < "$filename"
+
+    if [[ $var == "True" ]]; then
+        echo "$filename PASSED"
+    else
+        echo "$filename FAILED"
+    fi
+}
+C: #!/bin/bash
+
+file_check() {
+    filename="$1"
+    var=False
+    while IFS=: read -r field1 field2; do
+        if ! [[ $field1 =~ [a-zA-Z] ]] && [[ $field2 =~ [0-9a-fA-F]{8} ]]; then
+            var=True
+            break
+        fi
+    done < "$filename"
+
+    if [[ $var == "True" ]]; then
+        echo "$filename FAILED"
+    else
+        echo "$filename PASSED"
+    fi
+}
+D: #!/bin/bash
+
+# Define the function
+file_check() {
+    filename="$1"
+    var=False
+    while IFS=: read -r field1 field2; do
+        if ! [[ $field1 =~ [a-zA-Z] ]] && [[ $field2 =~ [0-9a-fA-F]{8} ]]; then
+            var=True
+            continue
+        fi
+    done < "$filename"
+    if [[ $var == "True" ]]; then
+        echo "$filename FAILED"
+    else
+        echo "$filename PASSED"
+    fi
+}
+
+> A begins with True, goes on while the lines are good, and stops with False at the first bad one. That is "all lines must be right". B stops at the first good line and never sees the rest. In C and D the `!` belongs only to the first test, so a line with a bad second field is not noticed.
+
+@ 3207-398
+title: Print each line's length before the line
+topic: 9a
+marks: 8
+answer: C
+commands: awk
+like: 2955-7
+
+Which of the following `awk` commands will display the contents of `data.txt` with each line's length prepended at the start of the line?
+
+Hint:
+
+- **length([s])** Return the length of the string `s`, or the length of `$0` if `s` is not supplied. As a non-standard extension, with an array argument, `length()` returns the number of elements in the array.
+
+A: awk '{print $0, length}' data.txt
+B: awk '{print $1, length($0)}' data.txt
+C: awk 'END {print length($0), $0}' data.txt
+D: awk '{print $0, length($0)}' data.txt
+
+> "Prepended" means put in front, so the length must come first and then the line. Only C has that order. A and D put the length at the end, and B prints just the first word.
+! C has `END` in it, so in reality it prints only the last line. The correct command is `awk '{print length($0), $0}' data.txt`. The official answer is C.
+
+@ 3207-399
+title: Remove an element from an array
+topic: 5b
+marks: 8
+answer: B
+commands: array unset
+like: 240901-2
+
+Consider the following script:
+```
+#!/bin/bash
+numbers=(2 4 6 8 10)
+numbers+=("12")
+unset 'numbers[1]'
+echo "${numbers[@]}"
+```
+What will be the output of the script?
+
+A: 2 4 6 8 10 12
+B: 2 6 8 10 12
+C: 2 4 6 8 12
+D: 2 6 8 10
+
+> The array is 2 4 6 8 10 12 after the 12 has been added. Counting starts at 0, so `numbers[1]` is the second element, 4. It is removed and the others stay: 2 6 8 10 12.
+
+@ 3207-400
+title: Error messages are not saved by >>
+topic: 3a
+marks: 8
+answer: A
+commands: echo cat
+like: 240901-3
+
+Consider the following commands executed sequentially in bash terminal:
+```
+$ ls -l
+total 0
+-rw-r--r-- 1 user1 user1 0 Aug 13 05:51 itemA
+-rw-r--r-- 1 user1 user1 0 Aug 13 05:51 itemB
+$ echo "Start of the script" > output.log
+$ cat itemC >> output.log
+cat: itemC: No such file or directory
+$ echo "End of the script" >> output.log
+```
+What will be the contents of the `output.log` file at the end of execution?
+
+A: Start of the script
+End of the script
+B: Start of the script
+cat: itemC: No such file or directory
+End of the script
+C: Start of the script
+D) The `output.log` will be empty
+
+> `>>` adds to the file and does not empty it, so the first line survives. `cat` failed and had no output to add. Its error message went to the screen, because `>>` takes only normal output. To save errors too, write `2>&1` after it.
+
+@ 3207-401
+title: Kill the non-root process with most CPU time
+topic: 3d
+marks: 8
+answer: B
+commands: ps kill sort awk
+like: 240901-4 3244-292
+
+Select the command that kills the process not owned by the user `root` and consumes the maximum CPU time. Assume you have the permission to kill any process.
+
+**Hint:**
+
+- The 10th column of the output of `ps aux` command (TIME) contains the total CPU time used by the process.
+- The `ps aux` command can list all the processes owned by all the users.
+```
+$ ps aux | head -5 # get the first 5 lines
+USER    PID %CPU %MEM   VSZ   RSS TTY   STAT START  TIME COMMAND
+root      1  0.0  0.1 21416 13004 ?     Ss   11:26  0:00 /sbin/init
+root      2  0.0  0.0     0     0 ?     S    11:26  0:00 [kthreadd]
+root      3  0.0  0.0     0     0 ?     S    11:26  0:00 [pool_workqueue_release]
+priya  2336  0.0  0.0 11396  2744 tty1  S+   11:29  0:00 cat
+$ ps aux | head -5 | sort -k2,2 -rn # sorted by second column in reverse order
+priya  2336  0.0  0.0 11396  2744 tty1  S+   11:29  0:00 cat
+root      3  0.0  0.0     0     0 ?     S    11:26  0:00 [pool_workqueue_release]
+root      2  0.0  0.0     0     0 ?     S    11:26  0:00 [kthreadd]
+root      1  0.0  0.1 21416 13004 ?     Ss   11:26  0:00 /sbin/init
+USER    PID %CPU %MEM   VSZ   RSS TTY   STAT START  TIME COMMAND
+```
+
+A: kill $(
+    ps aux |
+    head -1 |
+    sort -k10,10 -r |
+    grep -v '^root\b' |
+    sed 1d |
+    awk '{print $2}'
+)
+B: kill $(
+    ps aux |
+    sed 1d |
+    sort -k10,10 -rn |
+    grep -v '^root\b' |
+    head -1 |
+    awk '{print $2}'
+)
+C: kill $(
+    ps aux |
+    sed 1d |
+    sort -k10,10 -r |
+    grep -v '^root\b' |
+    head -1 |
+    awk '{print $2}'
+)
+D: kill $(
+    ps aux |
+    grep -v '^root\b' |
+    sort -k10,10 -rn |
+    sed 1d |
+    awk '{print $2}' |
+    head -1
+)
+
+> B does it in the right order: remove the header, sort by CPU time as numbers with the largest on top, drop root, take the first line, print the PID. `-n` matters in the sort: without it, C compares text and puts `9:00` above `10:00`. A keeps nothing but the header, and D deletes the top process with `sed 1d`.
+
+@ 3207-402
+title: Replace in lines 5 to 25
+topic: 8b
+marks: 8
+answer: C
+commands: sed
+like: 240901-5 3169-435
+
+Which of the following commands will change the word Alice with Rabbit for the range of lines starting from 5 to 25.
+
+A: sed '5~25 s/Alice/Rabbit/' file.txt
+B: sed '5-25 s/Alice/Rabbit/' file.txt
+C: sed '5,25 s/Alice/Rabbit/' file.txt
+D: sed '5 s/Alice/Rabbit/; 25 s/Alice/Rabbit/' file.txt
+
+> The comma makes a range: `5,25` is every line from 5 to 25. `5~25` is a step, giving lines 5, 30, 55 and so on. `5-25` is not valid in sed. D names two single lines and leaves out everything between them.
+
+@ 3207-403
+title: Move files that exist in both folders
+topic: 6c
+marks: 8
+answer: C D
+commands: for grep mv
+like: 240901-7
+
+The contents of the current working directory are as follows:
+```
+$ ls -R
+.:
+folder1  folder2
+
+./folder1:
+itemA  itemB  itemC  itemD
+
+./folder2:
+itemC  itemD  itemE  itemF
+```
+After running the following script, which files will be moved from `folder1` to `folder2`?
+```
+cd folder1
+for item in *; do
+    if ls ../folder2 | grep -q $item; then
+        mv $item ../folder2
+    fi
+done
+```
+
+A) itemA
+B) itemB
+C) itemC
+D) itemD
+E) itemE
+F) itemF
+
+> There is no `!` here, so a file is moved when its name is found in folder2. The loop goes through folder1: itemA and itemB are not in folder2 and stay. itemC and itemD are in both, so they are moved, and they replace the files with the same names there.
+
+@ 3207-404
+title: Print lines containing a word
+topic: 9a
+marks: 8
+answer: A B C
+commands: grep sed awk
+like: 240901-8
+
+You have the following text in a file named `input.txt`:
+
+`input.txt`:
+```
+apple pie
+banana bread
+cherry tart
+apple turnover
+banana muffin
+cherry pie
+```
+Which of the following commands will print only the lines containing the word **"apple"** from the file `input.txt`? (Select all that apply):
+
+A: grep 'apple' input.txt
+B: sed -n '/apple/p' input.txt
+C: awk '/apple/ {print $0}' input.txt
+D: awk '{if ($0 ~ /apple/) print $1}' input.txt
+E: sed 's/apple/fruit/' input.txt
+
+> A, B and C print the complete lines. Look closely at D: it prints `$1`, only the first word, so you get "apple" twice instead of the lines. E prints all lines with apple changed to fruit.
+
+@ 3207-405
+title: Phone numbers in two formats
+topic: 4a
+marks: 8
+answer: A B D
+commands: grep
+like: 3244-305
+
+Anish wanted to extract phone numbers from the following data. He knows that **grep -oE** can print the pattern selectively using Extended regular expression. Please help him choose the correct regular expression to achieve that.
+
+**Sample Input**
+```
+name,phone,email,region
+Madan,1-158-662-4996,madan-raja@outlook.ca,GA
+Persaud,1-877-704-5869,persaud@google.edu,Meghalaya
+Srivas,1-516-922-8416,k-srivas@icloud.com,HR
+Swami,761-1395,swami@google.couk,Haryana
+Subram,981-5610,subram3142@yahoo.org,Karnataka
+Nirmal,474-7526,nirmal@icloud.org,Madhya Pradesh
+Sahni,151-8534,sahni@hotmail.ca,KA
+Mahajan,1-548-689-8736,mahajan@icloud.couk,Bihar
+Rana,1-528-385-7783,rana4716@yahoo.org,AN
+```
+**Sample Output**
+```
+1-158-662-4996
+1-877-704-5869
+1-516-922-8416
+761-1395
+981-5610
+474-7526
+151-8534
+1-548-689-8736
+1-528-385-7783
+```
+
+A: [0-9]{1}\-[0-9]{3}\-[0-9]{3}\-[0-9]{4}|[0-9]{3}\-[0-9]{4}
+B: [0-9]{1}-[0-9]{3}-[0-9]{3}-[0-9]{4}|[0-9]{3}-[0-9]{4}
+C: \b[0-9]-[0-9]{3}-[0-9]{3}-[0-9]{4}\b
+D: \b[0-9].*[0-9]{3}-[0-9]{4}\b|[0-9]{3}-[0-9]{4}\b
+E) None of these
+
+> The numbers come in two shapes, a long one and a short one, so the pattern needs "one or the other", written with `|`. A and B are the same, because `\-` and `-` both mean a hyphen here. D catches both shapes in its own way. C knows only the long shape and misses `761-1395`.
+
+@ 3207-406
+title: Replace find with a loop
+topic: 6a
+marks: 8
+answer: A B
+commands: find for
+like: 240901-10
+
+You need to replicate the following `find` command using a bash script without using the `find` command:
+```
+find /opt/se2001/ -type f -name "*.md" -mindepth 1 -maxdepth 1
+```
+Which of the following bash scripts correctly replicates the functionality of the `find` command? (Select all that apply):
+
+Note:
+
+- -f unary operator tests for file
+- -x unary operator checks for executable
+- -d unary operator checks for directory
+
+A: #!/bin/bash
+
+for file in /opt/se2001/*.md; do
+    if [[ -f "$file" ]]; then
+        echo "$file"
+    fi
+done
+B: #!/bin/bash
+
+for file in $(ls /opt/se2001/*.md); do
+    if [[ -f "$file" ]]; then
+        echo "$file"
+    fi
+done
+C: #!/bin/bash
+
+for dir in /opt/se2001/*; do
+    if [[ -d "$dir" && "$dir" == *.md ]]; then
+        echo "$dir"
+    fi
+done
+D: #!/bin/bash
+
+for file in /opt/se2001/*; do
+    if [[ "$file" == *.md ]]; then
+        echo "$file"
+    fi
+done
+
+> `find` asks for two things: a regular file and a name ending in `.md`, directly in that directory. A and B get the names from the wildcard and test `-f`. C looks for directories. D never checks the type, so a directory called `notes.md` would be printed too.
+
+@ 3207-407
+title: Remove HTML tags
+topic: 8b
+marks: 8
+answer: A C
+commands: sed awk
+like: 240901-11
+
+From the following option select the correct command which will remove all the html tags. A sample html file is provided for your reference.
+
+**Sample Input**
+```
+A <b>table</b> is an arrangement of
+<a href="/wiki/Information" title="Information">information</a> or
+<a href="/wiki/Data" title="Data">data</a>,
+```
+**Sample Output**
+```
+A table is an arrangement of information or data,
+```
+
+A: sed 's/<[^>]*>//g' file.html
+B: sed 's/<[^>].*//g' file.html
+C: awk '{gsub(/<[^>]*>/, ""); print}' file.html
+D: awk '{gsub(/<[^>].*>/, ""); print}' file.html
+
+> `[^>]*` stops at the first `>`, so exactly one tag is matched and the words between the tags remain. `.*` always takes as much as it can: in B and D it runs up to the last possible place in the line and the text goes too.
+
+@ 3207-408
+title: IDs present in both files
+topic: 9b
+marks: 8
+answer: A D
+commands: awk
+like: 240901-12
+
+In a school, two different tests were conducted on two separate days. The files `day1.csv` and `day2.csv` contain the data of student IDs and their scores for each day. Select the AWK script that will identify and print the student IDs of those who appeared for the test on both days. The files `day1.csv` and `day2.csv` will be passed as arguments respectively. Refer to the provided sample below.
+
+`day1.csv`:
+```
+student_id,score
+101,85
+102,78
+103,92
+104,88
+105,76
+106,90
+```
+`day2.csv`:
+```
+student_id,score
+101,80
+103,89
+105,91
+107,83
+108,75
+```
+*Expected Output*
+```
+student_id
+101
+103
+105
+```
+Which of the following AWK scripts will correctly produce the expected output? (Select all that apply):
+
+A: BEGIN {FS=","}
+FNR == NR {students[$1]=$1; next}
+students[$1] {print students[$1]}
+B: BEGIN {FS=","}
+FNR != NR {students[$1]=$1; next}
+students[$1] {print students[$1]}
+C: BEGIN {FS=","}
+FNR == NR {students[$1]=$1; next}
+students[$1] {print}
+D: BEGIN {FS=","}
+FNR == NR {students[$1]++; next}
+students[$1] {print $1}
+
+> While the first file is read, `FNR` and `NR` are equal, and the script remembers the IDs. In the second file it prints the IDs it knows already. A and D print only the ID. C prints the complete line, score included. In B `!=` remembers the wrong file.
+
+@ 3207-409
+title: Package name and architecture from a log
+topic: 4a
+marks: 8
+answer: A D
+commands: grep
+like: 240901-13
+
+Which of the following commands can be used to extract only the package name and its architecture from the log file, as shown in the desired output? (Select all that apply)
+
+*Sample Log file*
+```
+2023-12-09 status installed nginx-core:amd64 1.18.0-6ubuntu14.4
+2023-12-09 configure libnginx-mod-http-lua:amd64 1.18.0-6ubuntu14.4 <none>
+2023-12-09 status unpacked libnginx-mod-http-lua:amd64 1.18.0-6ubuntu14.4
+2023-12-09 status half-configured libnginx-mod-http-lua:amd64 1.18.0-6ubuntu14.4
+```
+*Desired output*
+```
+nginx-core:amd64
+libnginx-mod-http-lua:amd64
+libnginx-mod-http-lua:amd64
+libnginx-mod-http-lua:amd64
+```
+
+A: grep -oE '[[:alnum:]-]+:[[:alnum:]]+' log.txt
+B: grep -oE '[[:alnum:]]+:[[:alnum:]]+' log.txt
+C: grep -o '[a-zA-Z0-9]*:[a-zA-Z0-9]*' log.txt
+D: grep -o '[a-zA-Z0-9-]*:[a-zA-Z0-9]*' log.txt
+
+> `nginx-core` and `libnginx-mod-http-lua` have hyphens, so the characters allowed before the colon must include `-`. Only A and D allow it. B and C begin after the last hyphen and give `core:amd64`.
+
+@ 3207-410
+title: Time taken by parallel tasks
+topic: 3d
+marks: 8
+answer: 10
+commands: sleep wait &
+like: 240901-14
+
+**Consider the following bash script:**
+```
+#!/usr/bin/bash
+
+(sleep 5; echo "Task 1 done") &
+(sleep 10; echo "Task 2 done") &
+(sleep 3; echo "Task 3 done") &
+wait #the commands waits till all the background process are complete
+echo "All tasks completed"
+```
+How many seconds will it take before the string **"All tasks completed"** is printed?
+
+> The three tasks run side by side, so only the longest one counts. That is 10 seconds. `wait` holds the script until then. The sum, 18, would be the time without `&`.
+
+@ 3207-411
+title: Files changed in the last 5 days
+topic: 6a
+marks: 8
+answer: 5
+commands: find
+like: 240901-15 2956-14
+
+Consider the following command:
+```
+find /home/user/docs -type f -name "*.txt" -mtime -5 | wc -l
+```
+Given the following output from `ls -l` in the `/home/user/docs` directory:
+```
+$ date
+Fri Aug 16 10:00:00 IST 2024
+$ ls -l
+-rw-r--r-- 1 user group 512 Aug 11 08:30 report.txt
+-rw-r--r-- 1 user group 1024 Aug 12 10:00 summary.txt
+-rw-r--r-- 1 user group 2048 Aug 13 11:15 notes.txt
+-rw-r--r-- 1 user group 4096 Aug 14 14:45 plan.txt
+-rw-r--r-- 1 user group 2048 Aug 10 09:50 outline.txt
+-rw-r--r-- 1 user group 1024 Aug 15 12:20 draft.txt
+-rw-r--r-- 1 user group 4096 Aug 16 09:00 final.txt
+```
+How many `.txt` files will the `find` command count?
+
+Hint:
+
+- **-type c** File is of type c: b is a block (buffered) special file, c a character (unbuffered) special file, d a directory, p a named pipe (FIFO), f a regular file.
+- **-mtime n** File's data was last modified `n*24` hours ago. See the comments for -atime to understand how rounding affects the interpretation of file modification times.
+
+> Five times 24 hours before 16 August 10:00 is 11 August 10:00. report was changed that day at 08:30, one and a half hours too early, so it is out, and outline is older still. summary, notes, plan, draft and final remain: 5. In questions like this, always compare the time and not only the date.

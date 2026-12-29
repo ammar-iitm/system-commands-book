@@ -1,0 +1,10 @@
+/* ---------- Questions ---------- */
+.q{margin:0 0 2rem}.q>p{margin:0 0 .8rem;font-weight:600;font-size:1.05rem}.opts{display:grid;gap:.45rem}
+.opt{display:flex;align-items:center;gap:.8rem;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:var(--r);padding:.55rem .9rem}.opt i{font-style:normal;flex:none;width:1.6rem;height:1.6rem;display:grid;place-items:center;border:1px solid var(--line);border-radius:.35rem;font-size:.85rem;color:var(--ink2)}
+.opt:hover:not([disabled]){border-color:var(--accent)}.opt[disabled]{cursor:default;color:var(--ink)}.opt.right,.opt.wrong{justify-content:flex-start}.opt.right::after,.opt.wrong::after{margin-left:auto;font-weight:700}
+.opt.right{border-color:var(--ok);background:var(--ok-soft)}.opt.right::after{content:"✓";color:var(--ok)}.opt.wrong{border-color:var(--bad)}.opt.wrong::after{content:"✗";color:var(--bad)}.opt.sel{border-color:var(--accent);background:var(--accent-soft)}
+.q .ans,.why{margin:.8rem 0 0;font-weight:400}.quiz{max-width:52rem}
+.qtop{display:flex;align-items:center;gap:1rem;font-size:.92rem;color:var(--ink2);flex-wrap:wrap;margin-bottom:.8rem}.qbar{flex:1;min-width:5rem;height:.3rem;background:var(--line);border-radius:9px}.qbar i{display:block;height:100%;background:var(--accent);border-radius:9px}
+.qcode{margin:.2rem 0 .9rem}.score{font:650 2.4rem var(--title)}
+.verdict{margin:.8rem 0}.verdict:empty{display:none}.pres .verdict{font-weight:600}.pres .verdict.ok{color:var(--ok)}.pres .verdict.no{color:var(--bad)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.cl{display:block}.cl.bad{color:var(--bad);text-decoration:underline wavy;text-underline-offset:.3em}.cl.bad::before{content:none}.lab-l,.cmp .lab{display:block;font-size:.9rem;color:var(--ink2);margin-bottom:.25rem}

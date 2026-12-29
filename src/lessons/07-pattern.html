@@ -1,0 +1,149 @@
+<lesson id="pattern/glob">
+<h>Wildcards: patterns for file names</h>
+<sum>Describe the names you want. The shell writes out the matching files before the command starts.</sum>
+<picture>Calling out "everyone whose name starts with A" in class. You did not read a list. The students who fit stand up.</picture>
+<notes>
+<table class="t"><tr><td><code>*</code></td><td>any number of characters, also none</td></tr><tr><td><code>?</code></td><td>exactly one character</td></tr><tr><td><code>[abc]</code></td><td>one of these</td></tr><tr><td><code>[a-f]</code></td><td>one from this range</td></tr><tr><td><code>[!abc]</code></td><td>one that is not in the list</td></tr></table>
+<h3>The shell does the work, not the command</h3>
+<p>When you type <code>rm *.txt</code>, <code>rm</code> never sees a star. <mark>The shell looks into the folder, replaces the pattern with the names it finds</mark>, and only then starts <code>rm</code>. So <code>echo *.txt</code> is a safe test: it shows what the command would get.</p>
+<p>If nothing matches, the pattern stays as it is, and you see errors like <code>cannot access '*.pdf'</code>.</p>
+<h3>Two languages that look alike</h3>
+<table class="t"><tr><th></th><th>Wildcard (file names)</th><th>Regex (text in lines)</th></tr><tr><td><code>*</code></td><td>any characters</td><td>the previous character, repeated</td></tr><tr><td><code>?</code></td><td>one character</td><td>the previous character, or not</td></tr><tr><td><code>.</code></td><td>a real dot</td><td>any one character</td></tr><tr><td>must match</td><td>the whole name</td><td>any part of the line</td></tr></table>
+</notes>
+<worked><goal>Pick groups of files in your home folder.</goal>
+<step><cmd>echo *.txt</cmd>All names that end in .txt.</step>
+<step><cmd>echo ?????.txt</cmd>Exactly five characters before the dot.</step>
+<step><cmd>echo [a-f]*</cmd>Names that begin with a letter from a to f.</step>
+<step><cmd>echo [!a-n]*</cmd>Names that do not begin with a to n.</step>
+<step><cmd>echo *.pdf</cmd>No match, so the pattern is printed as it is.</step>
+</worked>
+<trap><bad>rm * .txt</bad><good>rm *.txt</good>One space too many: this deletes <b>everything</b>, and then complains that <code>.txt</code> does not exist. Test with <code>echo</code>.</trap>
+<trap><b><code>*</code> does not match hidden files.</b> Names that begin with a dot need a pattern that also begins with one: <code>.*</code></trap>
+<take>The shell replaces the pattern before the command runs. Test it with echo.</take>
+<ask><q>Which name does  data?.csv  match?</q><opt>data.csv</opt><opt ok>data7.csv</opt><opt>data10.csv</opt><opt>mydata1.csv</opt><why>? stands for exactly one character, and the pattern has to fit the whole name.</why></ask>
+<ask><q>Who replaces the star in  ls *.txt ?</q><opt>ls</opt><opt>The kernel</opt><opt ok>The shell</opt><opt>The terminal window</opt><why>The shell expands the pattern, and ls only receives finished file names.</why></ask>
+</lesson>
+
+<lesson id="pattern/bre">
+<h>Regular expressions: the basics</h>
+<sum>A small language that describes what a piece of text looks like. grep prints the lines that fit.</sum>
+<picture>A form: "roll number: two digits, a letter, then more digits". You describe the shape, not one particular number.</picture>
+<notes>
+<p><code>grep 'pattern' file</code> prints every line in which the pattern fits <mark>somewhere</mark>. An ordinary letter stands for itself. These have a special meaning:</p>
+<table class="t"><tr><td><code>.</code></td><td>any one character</td></tr><tr><td><code>*</code></td><td>the item before it, <b>zero</b> or more times</td></tr><tr><td><code>[abc]</code> <code>[a-z]</code></td><td>one of these</td></tr><tr><td><code>[^abc]</code></td><td>one that is not in the list</td></tr><tr><td><code>^</code></td><td>start of the line</td></tr><tr><td><code>$</code></td><td>end of the line</td></tr><tr><td><code>\</code></td><td>take the next character literally: <code>\.</code> is a real dot</td></tr></table>
+<p><code>.*</code> together means "anything". <code>^</code> has two jobs: outside of brackets it is the start of the line, as the first character inside brackets it means "not".</p>
+<h3>Always use single quotes</h3>
+<p>Without them the shell might treat <code>*</code> as a wildcard before grep sees it.</p>
+</notes>
+<worked><goal>Find lines in fruits.txt and rollnos.txt by their shape.</goal>
+<step><cmd>grep 'an' fruits.txt</cmd>"an" anywhere in the line.</step>
+<step><cmd>grep '^a' fruits.txt</cmd>Lines that start with a. "banana" has an a too, but not at the start.</step>
+<step><cmd>grep 'e$' fruits.txt</cmd>Lines that end with e.</step>
+<step><cmd>grep '^.a' fruits.txt</cmd>Any character, then an a.</step>
+<step><cmd>grep '^[0-9][0-9]f[0-9]* ' rollnos.txt</cmd>Two digits, an f, digits, a space. The bad roll number does not have this shape.</step>
+</worked>
+<trap><bad>grep '*.txt' list</bad><good>grep '\.txt$' list</good>The first is a wildcard, not a regex. In a regex a star needs something before it.</trap>
+<trap><b><code>x*</code> also fits when there is no x.</b> <code>grep 'x*' file</code> prints every line. For "at least one" write <code>xx*</code>.</trap>
+<take>^ is the start, $ is the end, . is any character, * repeats what is before it.</take>
+<ask><q>Which line does  '^b.*a$'  match?</q><opt>a banana</opt><opt ok>banana</opt><opt>bananas</opt><opt>cab</opt><why>It has to begin with b and end with a, with anything between.</why></ask>
+<ask><q>How do you look for a real dot, as in 3.14?</q><opt>'3.14'</opt><opt>'3*14'</opt><opt ok>'3\.14'</opt><opt>'^3.14$'</opt><why>A plain dot fits any character, so '3.14' would also find 3714. The backslash makes it a real dot.</why></ask>
+</lesson>
+
+<lesson id="pattern/ere">
+<h>Extended patterns, classes and backreferences</h>
+<sum>Say "one or more", "three times", "this or that", and "the same thing again".</sum>
+<picture>Shorthand for a knitting pattern: "k2, repeat 3 times" is easier to read than the same letters written out.</picture>
+<notes>
+<p>There are two dialects. <b>Basic</b> (BRE) is what plain <code>grep</code> and <code>sed</code> use. <b>Extended</b> (ERE) comes with <code>grep -E</code>, <code>sed -E</code> and <code>awk</code>.</p>
+<table class="t"><tr><th>Meaning</th><th>BRE</th><th>ERE</th></tr><tr><td>one or more</td><td><code>\+</code></td><td><code>+</code></td></tr><tr><td>zero or one</td><td><code>\?</code></td><td><code>?</code></td></tr><tr><td>from n to m times</td><td><code>\{n,m\}</code></td><td><code>{n,m}</code></td></tr><tr><td>group</td><td><code>\( \)</code></td><td><code>( )</code></td></tr><tr><td>this or that</td><td><code>\|</code></td><td><code>|</code></td></tr></table>
+<p>The rule behind the table: <mark>in ERE these characters are special by themselves, in BRE they need a backslash</mark>. (<code>\+</code>, <code>\?</code> and <code>\|</code> in BRE are extras of GNU grep.)</p>
+<h3>Classes with names</h3>
+<p><code>[[:digit:]]</code>, <code>[[:alpha:]]</code>, <code>[[:alnum:]]</code>, <code>[[:upper:]]</code>, <code>[[:lower:]]</code>, <code>[[:space:]]</code>, <code>[[:punct:]]</code>. The outer brackets are the usual list, the inner part is the name. So <code>[[:digit:]_]</code> means a digit or an underscore.</p>
+<h3>The same text again</h3>
+<p>A group remembers what it matched. <code>\1</code> stands for <b>the same text</b> as the first group, <code>\2</code> for the second. <code>(.)\1</code> finds any double letter.</p>
+<h3>What binds more tightly?</h3>
+<p>Brackets first, then groups, then repetition, then characters in a row, and <code>|</code> last. So <code>ab+</code> repeats only the b, and <code>^a|b$</code> means "starts with a" or "ends with b".</p>
+</notes>
+<worked><goal>Check email addresses and roll numbers, and find double letters.</goal>
+<step><cmd>grep -E '^[0-9]{2}f[0-9]{7} ' rollnos.txt</cmd>Exactly two digits, f, exactly seven digits.</step>
+<step><cmd>grep -E '^[a-z]+@[a-z.]+\.(com|in)$' emails.txt</cmd>Letters, an @, a domain, and at the end com or in. carol has <code>.org</code> and is left out.</step>
+<step><cmd>grep -E '(.)\1' fruits.txt</cmd>Any character followed by itself: the double p and the double r.</step>
+<step><cmd>grep '\(.\)\1' fruits.txt</cmd>The same in BRE, with backslashes.</step>
+<step><cmd>grep -E '^(a|b).*[[:lower:]]e$' fruits.txt</cmd>Starts with a or b, and ends with a small letter and e.</step>
+</worked>
+<trap><bad>grep '[0-9]{3}' f</bad><good>grep -E '[0-9]{3}' f</good>Without <code>-E</code>, grep looks for a digit followed by the text <code>{3}</code>.</trap>
+<trap><bad>grep -E '[:digit:]' f</bad><good>grep -E '[[:digit:]]' f</good>With one pair of brackets it is just a list of the characters : d i g t.</trap>
+<trap><b><code>[0-9]{3}</code> also fits inside 12345.</b> To allow exactly three digits, say what comes before and after, for example with <code>^</code> and <code>$</code>.</trap>
+<take>In ERE + ? { } ( ) | are special as they are. In BRE they need a backslash.</take>
+<ask><q>Which text fits  ^(ab)+$ ?</q><opt>aabb</opt><opt ok>abab</opt><opt>abb</opt><opt>An empty line</opt><why>The group ab as a whole is repeated, at least once, and nothing else may be in the line.</why></ask>
+<ask><q>What does \1 mean in  ([a-z])x\1 ?</q><opt>The number 1</opt><opt>Any letter</opt><opt ok>The same letter that the group matched</opt><opt>The first line</opt><why>axa fits and axb does not: a backreference repeats the text, not the pattern.</why></ask>
+</lesson>
+
+<lesson id="pattern/cut">
+<h>cut and paste: work with columns</h>
+<sum>Take the columns you need, or put two files side by side.</sum>
+<picture>Scissors on a printed table. You cut along the lines from top to bottom, not across.</picture>
+<notes>
+<table class="t"><tr><td><code>cut -d ',' -f 1,3</code></td><td>fields 1 and 3, separated by a comma</td></tr><tr><td><code>cut -d ' ' -f 2-</code></td><td>from field 2 to the end</td></tr><tr><td><code>cut -c 1-4</code></td><td>characters 1 to 4</td></tr><tr><td><code>paste a b</code></td><td>line 1 of a next to line 1 of b, and so on</td></tr><tr><td><code>paste -s -d ,</code></td><td>all lines into one, with commas</td></tr></table>
+<p><code>-d</code> is the <b>d</b>elimiter, one single character. Without it, cut expects tabs.</p>
+<p><mark>cut counts every separator.</mark> Two spaces in a row mean there is an empty field between them. For text with uneven spaces use <code>awk</code>, which treats any amount of space as one gap.</p>
+</notes>
+<worked><goal>Get names and marks from the CSV file, and one line with all the names.</goal>
+<step><cmd>head -n 3 scores.csv</cmd>Three fields, separated by commas.</step>
+<step><cmd>cut -d , -f 1,3 scores.csv | head -n 3</cmd>Fields 1 and 3. The comma stays between them.</step>
+<step><cmd>cut -c 1-4 rollnos.txt</cmd>By position: the first four characters of each line.</step>
+<step><cmd>cut -d ' ' -f 2 employees.txt | paste -s -d ,</cmd>All names in one line.</step>
+<step><cmd>paste -d : docs/todo.txt fruits.txt | head -n 3</cmd>Two files side by side, with a colon between.</step>
+</worked>
+<trap><bad>cut -f 3,1 -d , f</bad><good>awk -F, '{print $3, $1}' f</good>cut never changes the order. It prints field 1 first, whatever you write.</trap>
+<trap><b>A comma inside quotes is still a comma for cut.</b> <code>"Rao, Asha",82</code> has three fields. Real CSV files need a real CSV tool.</trap>
+<take>-d says what separates, -f says which fields.</take>
+<ask><q>What does  echo a:b:c:d | cut -d : -f 2-  print?</q><opt>b</opt><opt ok>b:c:d</opt><opt>a:b</opt><opt>c:d</opt><why>2- means from the second field to the end.</why></ask>
+</lesson>
+
+<lesson id="pattern/tr">
+<h>tr: change characters one by one</h>
+<sum>Swap, delete or squeeze single characters. The quickest way to clean up text.</sum>
+<picture>A secret code with two rows of letters. Find the letter in the top row, write the one below it.</picture>
+<notes>
+<p><code>tr SET1 SET2</code> replaces the first character of SET1 by the first of SET2, the second by the second, and so on. It <mark>knows only single characters, not words</mark>.</p>
+<table class="t"><tr><td><code>tr a-z A-Z</code></td><td>small letters to capitals</td></tr><tr><td><code>tr -d '\r'</code></td><td><b>d</b>elete: repairs files from Windows</td></tr><tr><td><code>tr -s ' '</code></td><td><b>s</b>queeze repeated spaces into one</td></tr><tr><td><code>tr -cd '0-9'</code></td><td><b>c</b>omplement: delete everything that is not a digit</td></tr><tr><td><code>tr ' ' '\n'</code></td><td>one word per line</td></tr></table>
+<p>Two more small filters: <code>rev</code> turns every line around, and <code>fold -w 30</code> breaks long lines after 30 characters.</p>
+</notes>
+<worked><goal>Count how often each word occurs in a sentence, ignoring capitals.</goal>
+<step><cmd>s="The shell reads.  The shell runs."; echo "$s" | tr A-Z a-z</cmd>All small, so that The and the are the same.</step>
+<step><cmd>echo "$s" | tr A-Z a-z | tr -d '.'</cmd>Remove the full stops.</step>
+<step><cmd>echo "$s" | tr A-Z a-z | tr -d '.' | tr -s ' ' '\n'</cmd>One word per line. <code>-s</code> makes sure that the double space gives no empty line.</step>
+<step><cmd>echo "$s" | tr A-Z a-z | tr -d '.' | tr -s ' ' '\n' | sort | uniq -c</cmd>Now the counting pattern from the lesson on pipes does the rest.</step>
+</worked>
+<trap><bad>tr a-z A-Z notes.txt</bad><good>tr a-z A-Z &lt; notes.txt</good>tr does not take file names. It only reads its input.</trap>
+<trap><bad>tr 'cat' 'dog'</bad><good>sed 's/cat/dog/g'</good>This is not a word replacement: every c becomes d, every a becomes o, every t becomes g.</trap>
+<take>tr works on characters, never on words, and reads only its input.</take>
+<ask><q>What does  echo hello | tr -s l  print?</q><opt>heo</opt><opt ok>helo</opt><opt>hello</opt><opt>l</opt><why>-s squeezes a run of the same character into one.</why></ask>
+<ask><q>What does  echo abc | tr ab xy  print?</q><opt ok>xyc</opt><opt>xy</opt><opt>abxy</opt><opt>xyxy</opt><why>a becomes x and b becomes y. c is not in the first set, so it stays.</why></ask>
+</lesson>
+
+<lesson id="pattern/sort">
+<h>sort and uniq: order and count</h>
+<sum>Put lines in order by any column, and remove or count the repeated ones.</sum>
+<picture>Sorting exam papers. By name or by marks? And when you sort by marks, is 9 less than 10? You know that. The computer has to be told.</picture>
+<notes>
+<table class="t"><tr><td><code>sort</code></td><td>alphabetical</td></tr><tr><td><code>sort -n</code></td><td>as numbers</td></tr><tr><td><code>sort -r</code></td><td>backwards</td></tr><tr><td><code>sort -u</code></td><td>each line only once</td></tr><tr><td><code>sort -t , -k 3</code></td><td>by field 3, separated by commas</td></tr><tr><td><code>uniq</code></td><td>drop repeated neighbours</td></tr><tr><td><code>uniq -c</code></td><td>and count them</td></tr><tr><td><code>uniq -d</code></td><td>show only lines that are repeated</td></tr></table>
+<h3>Letters or numbers?</h3>
+<p>Without <code>-n</code>, sort compares character by character: <code>10</code> comes before <code>9</code>, because 1 comes before 9. <mark>For numbers, always say <code>-n</code>.</mark></p>
+<h3>Which column?</h3>
+<p><code>-k 3</code> means "from field 3 to the end of the line". To use field 3 only, write <code>-k 3,3</code>. Give a second key to decide ties: <code>-k 2,2 -k 3,3nr</code> sorts by subject, and inside each subject by marks, highest first.</p>
+</notes>
+<worked><goal>Make a ranking from scores.csv.</goal>
+<step><cmd>printf '10\n9\n100\n' | sort</cmd>As text: wrong for numbers.</step>
+<step><cmd>printf '10\n9\n100\n' | sort -n</cmd>As numbers: right.</step>
+<step><cmd>tail -n +2 scores.csv | sort -t , -k 3,3nr | head -n 3</cmd>Leave out the heading, then sort by field 3, as numbers, reversed. The top three.</step>
+<step><cmd>cut -d , -f 2 scores.csv | tail -n +2 | sort | uniq -c</cmd>How many students in each subject?</step>
+<step><cmd>sort fruits.txt | uniq -d</cmd>Only the fruits that occur more than once.</step>
+</worked>
+<trap><b><code>uniq</code> without <code>sort</code> misses repeats</b> that are not next to each other.</trap>
+<trap><bad>sort data.csv &gt; data.csv</bad><good>sort -o data.csv data.csv</good>The first empties your file. <code>-o</code> is made for writing back into the same file.</trap>
+<take>-n for numbers, -t and -k for columns, and sort before uniq.</take>
+<ask><q>In what order does plain  sort  put 5, 40, 300?</q><opt>5 40 300</opt><opt ok>300 40 5</opt><opt>300 5 40</opt><opt>40 300 5</opt><why>As text, 3 comes before 4 and 4 before 5. Use -n to compare the values.</why></ask>
+<ask><q>Which command shows each line once, without a count?</q><opt>uniq -c file</opt><opt ok>sort -u file</opt><opt>uniq -d file</opt><opt>sort -n file</opt><why>-u stands for unique. It is short for sort file | uniq.</why></ask>
+</lesson>

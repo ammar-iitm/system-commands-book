@@ -1,0 +1,100 @@
+<lesson id="network/ip">
+<h>Addresses: how machines find each other</h>
+<sum>Every machine on a network has a number. Names such as iitm.ac.in are there for people.</sum>
+<picture>Your phone's contact list. You tap "Mum", the phone looks up her number, and the network only ever sees the number. For the internet, that contact list is called DNS.</picture>
+<notes>
+<h3>An IP address has two halves</h3>
+<p>An IPv4 address is four numbers from 0 to 255, such as <code>192.168.1.25</code>. The first part names the <mark>network</mark> and the rest names the <mark>machine</mark> in it. The <code>/24</code> after an address says how many bits belong to the network.</p>
+<p>Try it: a bigger number after the slash means a smaller network.</p>
+<div class="cidr"><label>Network <input id="cidrIn" value="192.168.1.0/24" spellcheck="false"></label><output id="cidrOut"></output></div>
+<h3>Private and public</h3>
+<p>Three ranges are only for use inside homes and offices, and the internet does not carry them: <code>10.0.0.0/8</code>, <code>172.16.0.0/12</code> and <code>192.168.0.0/16</code>. Your router has one public address and shares it among everything at home.</p>
+<p><code>127.0.0.1</code>, also called <code>localhost</code>, always means <b>this machine itself</b>.</p>
+<h3>The tools</h3>
+<table class="t"><tr><td><code>ip addr</code></td><td>what is my address?</td></tr><tr><td><code>ping host</code></td><td>does it answer, and how fast?</td></tr><tr><td><code>dig name</code></td><td>what number belongs to this name?</td></tr><tr><td><code>traceroute host</code></td><td>which routers are on the way?</td></tr><tr><td><code>curl url</code></td><td>fetch a page as text</td></tr><tr><td><code>nslookup name</code></td><td>an older tool that does what dig does</td></tr><tr><td><code>whois domain</code></td><td>who owns this name?</td></tr><tr><td><code>netstat</code></td><td>open connections; <code>ss</code> is its newer form</td></tr></table>
+<p><code>wireshark</code> shows every packet on the wire. Use it only on a network where you are allowed to listen.</p>
+</notes>
+<worked><goal>A website does not open. Find out where the problem is, starting close to you.</goal>
+<step><cmd>ip addr show eth0</cmd><out>2: eth0: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1500
+    inet 192.168.1.25/24 brd 192.168.1.255 scope global eth0</out>I have an address, and the interface says UP. My side is fine.</step>
+<step><cmd>ping -c 2 192.168.1.1</cmd><out>64 bytes from 192.168.1.1: icmp_seq=1 ttl=64 time=1.21 ms
+64 bytes from 192.168.1.1: icmp_seq=2 ttl=64 time=1.08 ms</out>The router answers too. <code>-c 2</code> sends only two packets; without it, ping goes on until <kbd>Ctrl</kbd> <kbd>C</kbd>.</step>
+<step><cmd>ping -c 1 8.8.8.8</cmd><out>64 bytes from 8.8.8.8: icmp_seq=1 ttl=117 time=14.3 ms</out>A machine far away answers by number, so the internet connection works.</step>
+<step><cmd>dig +short iitm.ac.in</cmd><out>;; communications error to 192.168.1.1#53: timed out</out>But looking up a name fails. The fault is DNS, not the connection.</step>
+</worked>
+<trap><b>No answer to ping does not prove that a machine is off.</b> Many servers are told to ignore ping. Try the real service with <code>curl</code>.</trap>
+<trap><b><code>hostname -I</code> has a capital I.</b> It prints your addresses. Small <code>hostname</code> prints the machine's name.</trap>
+<take>Names are for people, numbers are for machines, and DNS translates.</take>
+<ask><q>ping 8.8.8.8 works, but ping google.com says "Name or service not known". What is broken?</q><opt>The network cable</opt><opt ok>Name lookup (DNS)</opt><opt>The router</opt><opt>Google</opt><why>Numbers work and names do not, so the step that turns names into numbers is failing.</why></ask>
+<ask><q>What does the address 127.0.0.1 refer to?</q><opt>Your router</opt><opt>The first machine in your network</opt><opt ok>The machine you are using</opt><opt>A Google server</opt><why>It is the loopback address, also known as localhost.</why></ask>
+</lesson>
+
+<lesson id="network/ports">
+<h>Ports, services and firewalls</h>
+<sum>The address finds the machine. The port finds the right program on it.</sum>
+<picture>A hostel has one street address and many room numbers. The IP address brings the letter to the building, and the port brings it to the room.</picture>
+<notes>
+<p>One server can run a website, a database and SSH at the same time. Each program <mark>listens on its own port</mark>, a number from 1 to 65535.</p>
+<table class="t"><tr><th>Port</th><th>Usual service</th></tr><tr><td>21</td><td>FTP, file transfer</td></tr><tr><td>22</td><td>SSH</td></tr><tr><td>25</td><td>SMTP, sending mail</td></tr><tr><td>53</td><td>DNS</td></tr><tr><td>80</td><td>HTTP</td></tr><tr><td>443</td><td>HTTPS</td></tr><tr><td>631</td><td>CUPS, printing</td></tr><tr><td>3306</td><td>MySQL</td></tr><tr><td>5432</td><td>PostgreSQL</td></tr></table>
+<p>These are agreements, not laws. The full list is in <code>/etc/services</code>. Ports below 1024 can only be opened by root.</p>
+<h3>Who is listening here?</h3>
+<p><code>ss -tuln</code> shows it. Read the options as <b>T</b>CP, <b>U</b>DP, <b>l</b>istening, <b>n</b>umbers. Add <code>-p</code> to see which program it is.</p>
+<h3>The guard at the door</h3>
+<p>A <b>firewall</b> decides which ports outsiders may reach. On Ubuntu it is controlled by <code>ufw</code>, "uncomplicated firewall". </p>
+<h3>A second guard: SELinux</h3>
+<p>Ordinary permissions ask <i>who you are</i>. SELinux also asks <mark>what this program is supposed to do</mark>. A web server may read web pages, but not your home folder, even if it runs as root. It has three modes: <code>enforcing</code> blocks, <code>permissive</code> only writes a warning, <code>disabled</code> is off. <code>getenforce</code> shows the mode, and <code>ls -Z</code> and <code>ps -eZ</code> show the labels it uses.</p>
+</notes>
+<worked><goal>Your Flask app runs on the server, but your friend cannot open it.</goal>
+<step><cmd>ss -tuln</cmd><out>Netid State  Local Address:Port
+tcp   LISTEN 0.0.0.0:22
+tcp   LISTEN 127.0.0.1:5000</out>The app is on port 5000, but it listens on <code>127.0.0.1</code>. That means: only for programs on this same machine.</step>
+<step><cmd>flask run --host 0.0.0.0 --port 5000 &amp;</cmd><out>* Running on http://0.0.0.0:5000</out>Start it so that it listens on every address. <code>0.0.0.0</code> stands for "all of them".</step>
+<step><cmd>sudo ufw status</cmd><out>Status: active
+22/tcp    ALLOW    Anywhere</out>The firewall lets only SSH through.</step>
+<step><cmd>sudo ufw allow 5000/tcp</cmd><out>Rule added</out>Open the door for this port. Now your friend can connect.</step>
+</worked>
+<trap><b>Before you turn a firewall on over SSH, allow port 22.</b> Otherwise the first thing it blocks is you.</trap>
+<trap><b><code>nmap</code> knocks on every port of a machine.</b> Use it only on machines that are yours or that you have permission to test.</trap>
+<take>The address finds the machine, the port finds the program, the firewall decides who gets in.</take>
+<ask><q>A program listens on 127.0.0.1:8080. Who can reach it?</q><opt>Everyone on the internet</opt><opt>Everyone on the same Wi-Fi</opt><opt ok>Only programs on the same machine</opt><opt>Nobody</opt><why>127.0.0.1 is the machine itself. To accept others it has to listen on 0.0.0.0 or on the real address.</why></ask>
+<ask><q>Which port does https:// use unless you say otherwise?</q><opt>22</opt><opt>80</opt><opt ok>443</opt><opt>8080</opt><why>HTTP uses 80 and HTTPS uses 443.</why></ask>
+</lesson>
+
+<lesson id="network/ssh">
+<h>SSH: work on a machine far away</h>
+<sum>You type here, the command runs there, and nobody in between can read it.</sum>
+<picture>A padlock and its key. You hand out open padlocks (public keys) to every server. Only the key in your pocket (the private key) opens them.</picture>
+<notes>
+<p><code>ssh user@host</code> gives you a shell on another machine. Everything is encrypted, including your password.</p>
+<h3>Keys are better than passwords</h3>
+<p><code>ssh-keygen</code> makes two files that belong together:</p>
+<table class="t"><tr><td><code>~/.ssh/id_ed25519</code></td><td>the <b>private</b> key. <mark>It never leaves your machine.</mark></td></tr><tr><td><code>~/.ssh/id_ed25519.pub</code></td><td>the <b>public</b> key. Give it to any server.</td></tr></table>
+<p><code>ssh-copy-id</code> adds the public key to the file <code>~/.ssh/authorized_keys</code> on the server. After that you log in without a password.</p>
+<h3>Copy files over the same connection</h3>
+<pre class="diagram">scp notes.txt asha@lab:~/        from here to there
+scp asha@lab:~/marks.csv .       from there to here (the dot)</pre>
+<p>It is <code>cp</code> with a machine name and a colon. Use <code>-r</code> for folders.</p>
+<h3>Other ways in</h3>
+<p>A <b>VPN</b> puts your laptop inside the far network. A <b>remote desktop</b> (x2go, RDP, AnyDesk) sends you the screen as pictures. SSH sends only text, so it works on a slow line, and it is how people use supercomputers: log in, hand a long job to the scheduler, and collect the result later.</p>
+<h3>On the server's side</h3>
+<p>A program called <code>sshd</code> waits on port 22. <code>systemctl status ssh</code> tells you whether it runs. If it was moved to another port, say so with <code>ssh -p 2222 user@host</code>, but note that scp wants a capital <code>-P</code>.</p>
+</notes>
+<worked><goal>Set up a login without a password to the lab server, then bring a file home.</goal>
+<step><cmd>ssh-keygen -t ed25519</cmd><out>Generating public/private ed25519 key pair.
+Your identification has been saved in /home/student/.ssh/id_ed25519
+Your public key has been saved in /home/student/.ssh/id_ed25519.pub</out>Create the pair once. A passphrase protects the private key if your laptop is stolen.</step>
+<step><cmd>ssh-copy-id asha@lab.example.org</cmd><out>asha@lab.example.org's password:
+Number of key(s) added: 1</out>Send the public half to the server. This is the last time you need the password.</step>
+<step><cmd>ssh asha@lab.example.org</cmd><out>Welcome to Ubuntu 24.04 LTS
+asha@lab:~$</out>No password this time. Look at the prompt: it now names the other machine.</step>
+<step><cmd>exit</cmd><out>logout
+Connection to lab.example.org closed.</out>Come back to your own machine.</step>
+<step><cmd>scp asha@lab.example.org:~/marks.csv .</cmd><out>marks.csv          100%  132     4.1KB/s   00:00</out>Copy the file from there to the folder you are in.</step>
+</worked>
+<trap><bad>scp notes.txt asha@lab</bad><good>scp notes.txt asha@lab:</good>Without the colon, scp makes a local copy called <code>asha@lab</code>.</trap>
+<trap><b>"Permissions 0644 for id_ed25519 are too open."</b> SSH refuses a private key that others can read. Fix it with <code>chmod 600 ~/.ssh/id_ed25519</code>.</trap>
+<trap><b>"The authenticity of host … can't be established"</b> appears the first time you connect. If it appears <i>later</i> for a server you know, stop and ask: something has changed.</trap>
+<take>The public key goes to the server. The private key stays with you.</take>
+<ask><q>Which file do you copy to a server so that you can log in with a key?</q><opt>id_ed25519</opt><opt ok>id_ed25519.pub</opt><opt>known_hosts</opt><opt>Both key files</opt><why>.pub is the public half. The private key must never leave your machine.</why></ask>
+<ask><q>What does  scp asha@lab:~/a.txt .  do?</q><opt>Copies a.txt from here to lab</opt><opt ok>Copies a.txt from lab to the current folder</opt><opt>Deletes a.txt on lab</opt><opt>Opens a shell on lab</opt><why>Source first, destination second. The dot is the folder you are in.</why></ask>
+</lesson>

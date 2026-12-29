@@ -1,0 +1,344 @@
+<lesson id="essentials/what">
+<h>Linux, the shell and the terminal</h>
+<sum>Three words people mix up. Sort them out once and the rest of the course gets easier.</sum>
+<picture>Think of a restaurant. The kitchen (kernel) does the real work, and you never walk into it. The waiter (shell) takes your order and brings back the result. The table where you sit and talk to the waiter is the terminal.</picture>
+<notes>
+<h3>The kernel is Linux itself</h3>
+<p>Strictly speaking, <b>Linux</b> is only the <mark>kernel</mark>: the program that controls the hardware, shares out memory, and decides which program runs next. You never talk to it directly.</p>
+<p>A kernel alone is not much use, so it is packed together with everyday tools such as <code>ls</code>, <code>cp</code> and <code>cat</code> (most of them from the GNU project). That full package is called a <b>distribution</b>. Ubuntu, Debian, Fedora and Arch are all distributions: the same kernel with different choices around it.</p>
+<h3>The shell takes your commands</h3>
+<p>The <b>shell</b> is a program that <mark>reads what you type, runs it, and shows the result</mark>. The most common one is <b>Bash</b>, and it is the one this course uses.</p>
+<h3>The terminal is only the window</h3>
+<p>The <b>terminal</b> gives the shell a screen and a keyboard. You can change the terminal app and keep the same shell, or change the shell inside the same terminal.</p>
+<h3>Why type when you could click?</h3>
+<ul>
+<li><b>You can repeat it.</b> A command that worked once can be saved and run a thousand times.</li>
+<li><b>It works from far away.</b> Text travels easily over a slow connection to a server on another continent.</li>
+<li><b>Small tools combine.</b> The Unix idea is to have programs that each do one thing well, then join them together.</li>
+</ul>
+</notes>
+<worked><goal>You have just opened a terminal on a machine you have never used. Find out what it is.</goal>
+<step><cmd>uname</cmd>Ask for the name of the kernel. If this says Linux, everything in this book applies.</step>
+<step><cmd>uname -a</cmd>Add <code>-a</code> for all the details: the machine's name (<code>linuxlab</code>), the kernel version, and the processor type (<code>x86_64</code>).</step>
+<step><cmd>echo $SHELL</cmd>Ask which shell you log in with. <code>/bin/bash</code> means Bash.</step>
+<step><cmd>ps</cmd>List what is running in this terminal. There are only two programs: the shell, and the <code>ps</code> command you just started.</step>
+</worked>
+<trap><b>"I installed Linux" usually means a distribution.</b> The kernel is one part of Ubuntu, in the way an engine is one part of a car.</trap>
+<trap><b>Closing the terminal window ends the shell inside it.</b> Programs you started there normally stop too. Chapter 4 shows how to keep them alive.</trap>
+<take>The kernel does the work, the shell takes your orders, and the terminal is where you sit.</take>
+<ask><q>Which part reads the command you type and starts the right program?</q><opt>The kernel</opt><opt ok>The shell</opt><opt>The terminal</opt><opt>The distribution</opt><why>The shell reads and runs commands. The terminal only shows text, and the kernel works underneath.</why></ask>
+<ask><q>Ubuntu and Fedora are both…</q><opt>Kernels</opt><opt>Shells</opt><opt>Terminals</opt><opt ok>Distributions</opt><why>Each packs the Linux kernel together with tools, settings and a way to install software.</why></ask>
+</lesson>
+
+<lesson id="essentials/anatomy">
+<h>The parts of a command</h>
+<sum>Every command has the same shape: what to run, how to run it, and what to run it on.</sum>
+<picture>Ordering tea: "Tea, less sugar, for table 4." Tea is the command, less sugar is an option, and table 4 is the argument.</picture>
+<notes>
+<pre class="diagram">ls        -l         docs
+command   option     argument
+do this   this way   to this</pre>
+<ul>
+<li>The <b>command</b> comes first. It is the name of a program or of something built into the shell.</li>
+<li><b>Options</b> change <mark>how</mark> the command behaves. They start with a hyphen.</li>
+<li><b>Arguments</b> say <mark>what to work on</mark>, usually files or folders.</li>
+</ul>
+<h3>Short and long options</h3>
+<p>A short option is one hyphen and one letter: <code>-l</code>. A long option is two hyphens and a word: <code>--all</code>. Short options can be joined, so <code>ls -l -a -h</code> and <code>ls -lah</code> are the same command.</p>
+<h3>Reading the prompt</h3>
+<p>The text before your cursor is the <b>prompt</b>. It is the shell saying it is ready:</p>
+<pre class="diagram">student@linuxlab:~$
+student     who you are
+linuxlab    which machine you are on
+~           which folder you are in (~ means your home folder)
+$           you are a normal user (a # here means you are root, the administrator)</pre>
+</notes>
+<worked><goal>Look at your home folder in more and more detail by adding one option at a time.</goal>
+<step><cmd>ls</cmd>No options: just the names.</step>
+<step><cmd>ls -l</cmd><code>-l</code> is the long format. Each line now shows permissions, owner, size in bytes, date and name.</step>
+<step><cmd>ls -a</cmd><code>-a</code> shows all names, even those that start with a dot. Here that adds <code>.</code> (this folder) and <code>..</code> (the folder above).</step>
+<step><cmd>ls -lah docs</cmd>Three options joined, plus an argument: the long format, everything included, sizes easy for a <b>h</b>uman to read, for the <code>docs</code> folder only.</step>
+</worked>
+<trap><bad>ls-l</bad><good>ls -l</good>Without the space, the shell looks for a program called <code>ls-l</code> and says "command not found".</trap>
+<trap><bad>LS -l</bad><good>ls -l</good>Linux cares about capital letters. <code>LS</code> and <code>ls</code> are different names, and so are <code>-a</code> and <code>-A</code>.</trap>
+<take>Command first, options for how, arguments for what.</take>
+<ask><q>In the command  head -n 5 notes.txt , what is notes.txt?</q><opt>An option</opt><opt>The command</opt><opt ok>An argument</opt><opt>The prompt</opt><why>It is the thing the command works on. -n 5 is an option with its value.</why></ask>
+<ask><q>Which command is the same as  ls -a -l ?</q><opt ok>ls -la</opt><opt>ls --al</opt><opt>ls-al</opt><opt>ls -a l</opt><why>Short options can share one hyphen, in any order. Two hyphens would mean one long option named "al".</why></ask>
+</lesson>
+
+<lesson id="essentials/fs">
+<h>Files, folders and paths</h>
+<sum>Everything in Linux hangs from one tree. A path is the route to one place in it.</sum>
+<picture>An absolute path is a full postal address: it works from anywhere. A relative path is "second door on the left": it only makes sense if you know where you are standing.</picture>
+<notes>
+<p>Windows has drives such as C: and D:. Linux has a <mark>single tree that starts at <code>/</code></mark>, called the root. Disks, USB sticks and even information about running programs appear somewhere inside it.</p>
+<table class="t"><tr><th>Folder</th><th>What lives there</th></tr>
+<tr><td><code>/home</code></td><td>One folder per user. Yours is <code>/home/student</code>.</td></tr>
+<tr><td><code>/etc</code></td><td>Settings for the whole system</td></tr>
+<tr><td><code>/bin</code>, <code>/usr/bin</code></td><td>The programs you run</td></tr>
+<tr><td><code>/var</code></td><td>Things that keep changing, such as logs</td></tr>
+<tr><td><code>/tmp</code></td><td>Temporary files, cleaned up regularly</td></tr>
+<tr><td><code>/dev</code></td><td>Devices shown as files, such as <code>/dev/null</code></td></tr>
+<tr><td><code>/proc</code>, <code>/sys</code></td><td>Live information from the kernel, not real files on disk</td></tr></table>
+<h3>Absolute and relative paths</h3>
+<ul>
+<li>An <b>absolute</b> path starts with <code>/</code> and gives the whole route: <code>/home/student/docs</code>.</li>
+<li>A <b>relative</b> path starts from where you are now: <code>docs</code>, or <code>../projects</code>.</li>
+</ul>
+<h3>Four shortcuts worth learning today</h3>
+<table class="t"><tr><th>Shortcut</th><th>Means</th></tr>
+<tr><td><code>.</code></td><td>the folder you are in</td></tr>
+<tr><td><code>..</code></td><td>the folder above it</td></tr>
+<tr><td><code>~</code></td><td>your home folder</td></tr>
+<tr><td><code>cd -</code></td><td>go back to the folder you were in before</td></tr></table>
+<p>Extra slashes do no harm: <code>/home//student///docs</code> is the same place as <code>/home/student/docs</code>.</p>
+</notes>
+<worked><goal>Start at home, visit two folders, and come back without getting lost.</goal>
+<step><cmd>pwd</cmd><code>pwd</code> prints the working directory, the folder you are in. When in doubt, run it.</step>
+<step><cmd>cd docs</cmd>Go into <code>docs</code>. There is no slash in front, so the shell looks inside the current folder. It prints nothing, which means it worked.</step>
+<step><cmd>pwd</cmd>You moved one level down.</step>
+<step><cmd>cd ../projects; pwd</cmd>Up one level with <code>..</code>, then down into <code>projects</code>.</step>
+<step><cmd>cd /etc; ls</cmd>An absolute path works from anywhere.</step>
+<step><cmd>cd -</cmd>Jump back to where you just were. The shell prints the folder it takes you to.</step>
+<step><cmd>cd; pwd</cmd><code>cd</code> with nothing after it always takes you home.</step>
+</worked>
+<trap><bad>cd /docs</bad><good>cd docs</good>The first slash changes the meaning. <code>/docs</code> is a folder at the top of the tree. <code>docs</code> is a folder inside the one you are in.</trap>
+<trap><bad>cd My Folder</bad><good>cd "My Folder"</good>A space separates arguments, so <code>cd</code> sees two names. Put quotes around any name that contains a space.</trap>
+<take>A path that starts with / works from anywhere. Any other path starts from where you are.</take>
+<ask><q>You are in /home/student/docs. Where does  cd ..  take you?</q><opt>/home</opt><opt ok>/home/student</opt><opt>/</opt><opt>It stays in docs</opt><why>.. is the folder directly above the current one.</why></ask>
+<ask><q>Which of these is an absolute path?</q><opt>docs/todo.txt</opt><opt>../notes.txt</opt><opt ok>/etc/passwd</opt><opt>./hello.sh</opt><why>Only an absolute path starts with /. The others depend on where you are.</why></ask>
+</lesson>
+
+<lesson id="essentials/files">
+<h>Create, copy, move and delete</h>
+<sum>Five commands do nearly all everyday file work. One of them has no undo.</sum>
+<picture>Copying is a photocopy: now there are two. Moving is carrying the paper to another desk: there is still one. Deleting with <code>rm</code> is the shredder, not the dustbin.</picture>
+<notes>
+<table class="t"><tr><th>Command</th><th>What it does</th><th>Good to know</th></tr>
+<tr><td><code>touch f</code></td><td>makes an empty file</td><td>if <code>f</code> exists, only its date changes</td></tr>
+<tr><td><code>mkdir d</code></td><td>makes a folder</td><td><code>-p</code> makes all the missing folders on the way</td></tr>
+<tr><td><code>cp a b</code></td><td>copies</td><td>a folder needs <code>-r</code></td></tr>
+<tr><td><code>mv a b</code></td><td>moves or renames</td><td>works on folders without <code>-r</code></td></tr>
+<tr><td><code>rm f</code></td><td>deletes a file</td><td>a folder needs <code>-r</code>; <code>-i</code> asks first</td></tr></table>
+<h3>One command for moving and renaming</h3>
+<p>To Linux they are the same job: giving a file a new path. If the target is a folder that exists, the file goes inside it. If not, the file gets that name.</p>
+<h3>Why <code>cp</code> needs <code>-r</code> and <code>mv</code> does not</h3>
+<p>Copying a folder means visiting everything inside it, so you have to ask for that with <code>-r</code> (recursive). Moving a folder within the same disk only changes its name in one place, however much it holds.</p>
+<h3>Deleting is final</h3>
+<p>There is <mark>no recycle bin on the command line</mark>. Before you delete with a pattern such as <code>*.txt</code>, run <code>ls</code> with the same pattern and read the list. <code>rmdir</code> is a safer choice for folders because it refuses to remove one that is not empty.</p>
+</notes>
+<worked><goal>Set up a folder for week 1, back up your notes into it, then clean up.</goal>
+<step><cmd>mkdir -p lab/week1</cmd>Make <code>lab</code> and <code>week1</code> inside it in one go. Without <code>-p</code> this fails, because <code>lab</code> does not exist yet.</step>
+<step><cmd>cp notes.txt lab/week1/</cmd>The target is a folder, so the copy goes inside it and keeps its name.</step>
+<step><cmd>mv lab/week1/notes.txt lab/week1/notes.bak; ls lab/week1</cmd>The target is a new name, so this is a rename.</step>
+<step><cmd fails>rm lab</cmd>Plain <code>rm</code> refuses to delete a folder. This refusal protects you.</step>
+<step><cmd>rm -r lab; ls</cmd>With <code>-r</code> the folder and everything in it are gone. Your original <code>notes.txt</code> was only copied, so it is still here.</step>
+</worked>
+<trap><bad>rm -r lab /</bad><good>rm -r lab/</good>One extra space turns one target into two, and the second is the whole system. Read an <code>rm</code> command again before you press Enter.</trap>
+<trap><bad>mv a.txt b.txt</bad>If <code>b.txt</code> already exists, it is replaced without a question. Use <code>mv -i</code> or <code>cp -i</code> to be asked first.</trap>
+<take>cp makes a second one, mv changes where the one is, and rm cannot be undone.</take>
+<ask><q>How do you copy the folder docs to docs2?</q><opt>cp docs docs2</opt><opt ok>cp -r docs docs2</opt><opt>mv docs docs2</opt><opt>mkdir docs docs2</opt><why>cp skips folders unless you add -r. mv would leave you with only docs2.</why></ask>
+<ask><q>What does  mv draft.txt final.txt  do when final.txt does not exist?</q><opt ok>Renames draft.txt to final.txt</opt><opt>Makes a copy called final.txt</opt><opt>Fails with an error</opt><opt>Creates a folder called final.txt</opt><why>Moving to a new name in the same folder is a rename. Only one file remains.</why></ask>
+</lesson>
+
+<lesson id="essentials/view">
+<h>Look inside files</h>
+<sum>Pick the viewer that fits the file: all of it, the start, the end, or one screen at a time.</sum>
+<notes>
+<table class="t"><tr><th>You want</th><th>Use</th></tr>
+<tr><td>the whole of a short file</td><td><code>cat file</code></td></tr>
+<tr><td>the first lines</td><td><code>head file</code>, or <code>head -n 3 file</code> for exactly 3</td></tr>
+<tr><td>the last lines</td><td><code>tail file</code>, or <code>tail -n 3 file</code></td></tr>
+<tr><td>to scroll through a long file</td><td><code>less file</code> (<kbd>Space</kbd> next page, <kbd>/</kbd> search, <kbd>q</kbd> quit)</td></tr>
+<tr><td>only the size of it</td><td><code>wc file</code> for lines, words and bytes</td></tr></table>
+<p>Without <code>-n</code>, <code>head</code> and <code>tail</code> show 10 lines. An older viewer called <code>more</code> can only do part of what <code>less</code> does, which is where the joke "less is more" comes from.</p>
+<h3>What kind of thing is this?</h3>
+<p>Linux does not trust file extensions. <code>file name</code> <mark>looks at the contents</mark> and tells you whether it is text, a script, an image or a program.</p>
+<p>For commands there are three similar questions:</p>
+<ul>
+<li><code>which ls</code>: where is this program stored?</li>
+<li><code>type ls</code>: is it a program, an alias, or part of the shell?</li>
+<li><code>whatis ls</code>: what does it do, in one line?</li>
+</ul>
+</notes>
+<worked><goal>Someone sends you <code>scores.csv</code>. Get to know it without opening an editor.</goal>
+<step><cmd>file scores.csv</cmd>First check that it is text. Printing a binary file fills your screen with nonsense.</step>
+<step><cmd>wc -l scores.csv</cmd>How long is it? Eight lines is short enough to print. Eight million would not be.</step>
+<step><cmd>head -n 3 scores.csv</cmd>The first lines show the column names and what a row looks like.</step>
+<step><cmd>tail -n 2 scores.csv</cmd>The end shows whether the file is complete.</step>
+<step><cmd>cat -n scores.csv</cmd>It is short, so print everything. <code>-n</code> adds line numbers.</step>
+</worked>
+<trap><b>Stuck in a screen that ignores your typing?</b> You are probably inside <code>less</code>, which <code>man</code> also uses. Press <kbd>q</kbd>.</trap>
+<trap><bad>cat huge.log</bad><good>less huge.log</good><code>cat</code> prints everything at once. <code>less</code> opens at the top straight away, even for a file of several gigabytes.</trap>
+<take>cat for short files, less for long ones, head and tail for a quick look.</take>
+<ask><q>Which command shows only the last 5 lines of log.txt?</q><opt>head -n 5 log.txt</opt><opt>cat -5 log.txt</opt><opt ok>tail -n 5 log.txt</opt><opt>wc -l 5 log.txt</opt><why>tail reads from the end, and -n sets how many lines.</why></ask>
+<ask><q>How do you leave less?</q><opt>Ctrl+X</opt><opt ok>q</opt><opt>Esc</opt><opt>exit</opt><why>q quits less, and also man pages.</why></ask>
+</lesson>
+
+<lesson id="essentials/help">
+<h>Find help without leaving the terminal</h>
+<sum>Nobody remembers every option. What experienced users know is where to look.</sum>
+<notes>
+<table class="t"><tr><th>Your question</th><th>Ask</th></tr>
+<tr><td>How do I use this command?</td><td><code>man ls</code></td></tr>
+<tr><td>Just remind me of the options</td><td><code>ls --help</code></td></tr>
+<tr><td>What does this command do, in one line?</td><td><code>whatis ls</code></td></tr>
+<tr><td>Which command can do this job?</td><td><code>apropos copy</code>, the same as <code>man -k copy</code></td></tr>
+<tr><td>How does a command built into the shell work?</td><td><code>help cd</code></td></tr>
+<tr><td>Is there a longer guide?</td><td><code>info coreutils</code></td></tr></table>
+<h3>How to read a man page</h3>
+<p>Look at the <b>SYNOPSIS</b> line first. It shows the shape of the command:</p>
+<pre class="diagram">ls [OPTION]... [FILE]...
+   square brackets mean you can leave it out
+   three dots mean you can give more than one</pre>
+<p>Then press <kbd>/</kbd>, type the option you are curious about, and press <kbd>Enter</kbd>. Press <kbd>n</kbd> for the next match and <kbd>q</kbd> to leave.</p>
+<h3>Why <code>cd</code> is different</h3>
+<p>Some commands are part of Bash itself. They are called <b>builtins</b>, and Bash documents them through <code>help</code>. If you are not sure which kind you have, run <code>type</code> first.</p>
+</notes>
+<worked><goal>You have seen <code>ls</code> and <code>cd</code>. Find out where the help for each one is.</goal>
+<step><cmd>type ls</cmd><code>ls</code> is a program stored on disk, so its help is a man page.</step>
+<step><cmd>man ls</cmd>In this sandbox the page is a short summary. On a real system it fills many screens.</step>
+<step><cmd>type cd</cmd><code>cd</code> is a shell builtin, so ask the shell itself with <code>help cd</code>.</step>
+</worked>
+<trap><b>Searching with a word that is too common.</b> <code>apropos file</code> lists hundreds of commands. Use the action you want, such as <code>apropos compress</code>.</trap>
+<take>man for programs, help for builtins, apropos when you do not know the name.</take>
+<ask><q>You want to rename files but do not know the command. What helps?</q><opt>man rename files</opt><opt ok>apropos rename</opt><opt>which rename</opt><opt>help files</opt><why>apropos searches the one-line descriptions of all man pages. The others need the exact name.</why></ask>
+<ask><q>In a SYNOPSIS, what do square brackets mean?</q><opt>You must type the brackets</opt><opt>The part is required</opt><opt ok>The part is optional</opt><opt>The part can be repeated</opt><why>Brackets mark optional parts, and three dots mark parts you can repeat.</why></ask>
+</lesson>
+
+<lesson id="essentials/alias">
+<h>Aliases and how the shell finds a command</h>
+<sum>Give long commands short names, and learn what the shell checks when you type a word.</sum>
+<picture>An alias is a contact name in your phone. You tap "Mum" and the phone dials the full number.</picture>
+<notes>
+<pre class="diagram">alias ll='ls -l'      make a short name
+ll                    use it
+alias                 list the ones you have
+unalias ll            remove it</pre>
+<h3>Making an alias last</h3>
+<p>An alias you type at the prompt <mark>disappears when you close the shell</mark>. To keep it, add the line to <code>~/.bashrc</code>, a file that Bash reads each time it opens a new terminal.</p>
+<h3>Who answers when you type a name?</h3>
+<p>The shell checks these places in order and stops at the first match:</p>
+<ol><li>an <b>alias</b></li><li>a <b>function</b> (you write these in chapter 10)</li><li>a <b>builtin</b>, such as <code>cd</code></li><li>a <b>program</b> in one of the folders listed in <code>$PATH</code></li></ol>
+<p>That is why an alias can hide a real command. Put a backslash in front, as in <code>\ls</code>, to skip the alias once.</p>
+</notes>
+<worked><goal>Make a shortcut that lists everything, check it, then remove it.</goal>
+<step><cmd>type ll</cmd>One alias already exists here. <code>type</code> shows what it stands for.</step>
+<step><cmd>alias la='ls -a'</cmd>Create a new one. The quotes keep <code>ls -a</code> together as one value.</step>
+<step><cmd>la docs</cmd>What you type after the alias is added to the end, so this runs <code>ls -a docs</code>.</step>
+<step><cmd fails>unalias la; la</cmd>Once it is removed, the shell no longer knows the name.</step>
+</worked>
+<trap><bad>alias ll = 'ls -l'</bad><good>alias ll='ls -l'</good>No spaces around the equals sign. The same rule applies to shell variables.</trap>
+<take>An alias is a nickname. It lasts until the shell closes, unless you save it in ~/.bashrc.</take>
+<ask><q>You made an alias yesterday and today it is gone. Why?</q><opt>Aliases last 24 hours</opt><opt>You need sudo to make aliases</opt><opt ok>It was never saved in ~/.bashrc</opt><opt>unalias runs at midnight</opt><why>Aliases live in the running shell. ~/.bashrc creates them again in each new shell.</why></ask>
+<ask><q>grep is an alias on your machine. How do you run the real grep once?</q><opt ok>\grep</opt><opt>/grep</opt><opt>-grep</opt><opt>$grep</opt><why>A backslash in front tells the shell not to use the alias this time.</why></ask>
+</lesson>
+
+<lesson id="essentials/perms">
+<h>Permissions: who can do what</h>
+<sum>Nine letters decide who may read, change or run a file. You can also write them as three digits.</sum>
+<picture>A hostel room. You (the owner) have a key. Your roommates (the group) may come in. Everyone else (others) has to stay outside.</picture>
+<notes>
+<h3>Reading the letters</h3>
+<p>Run <code>ls -l</code> and look at the first column:</p>
+<pre class="diagram">-  rwx  r-x  ---
+│   │    │    └── others: everyone else
+│   │    └─────── group
+│   └──────────── user: the owner
+└──────────────── type: - file, d folder, l link</pre>
+<p><b>r</b> is read, <b>w</b> is write and <b>x</b> is execute (run). A hyphen means "not allowed".</p>
+<h3>Turning letters into digits</h3>
+<p>Give each letter a value and <mark>add them up for each group of three</mark>:</p>
+<table class="t"><tr><th>Letters</th><th>Sum</th><th>Digit</th></tr>
+<tr><td><code>rwx</code></td><td>4 + 2 + 1</td><td>7</td></tr>
+<tr><td><code>rw-</code></td><td>4 + 2 + 0</td><td>6</td></tr>
+<tr><td><code>r-x</code></td><td>4 + 0 + 1</td><td>5</td></tr>
+<tr><td><code>r--</code></td><td>4 + 0 + 0</td><td>4</td></tr>
+<tr><td><code>---</code></td><td>0 + 0 + 0</td><td>0</td></tr></table>
+<p>So <code>chmod 750 f</code> means 7 for the owner, 5 for the group and 0 for others: <code>rwxr-x---</code>.</p>
+<h3>Two ways to use <code>chmod</code></h3>
+<ul>
+<li><b>Digits</b> set all nine letters at once: <code>chmod 644 notes.txt</code>.</li>
+<li><b>Letters</b> change only what you name: <code>u</code> user, <code>g</code> group, <code>o</code> others, <code>a</code> all. For example, <code>chmod u+x f</code> adds run permission for the owner and leaves the rest alone.</li>
+</ul>
+<h3>On a folder the letters mean something else</h3>
+<ul>
+<li><b>r</b>: see the names inside</li>
+<li><b>w</b>: create, rename and delete things inside (together with <b>x</b>)</li>
+<li><b>x</b>: enter it with <code>cd</code> and reach the files inside</li>
+</ul>
+</notes>
+<worked><goal>You have a script called <code>hello.sh</code>. Make it runnable for everyone, but let only yourself change it.</goal>
+<step><cmd>ls -l hello.sh</cmd>There is no <code>x</code> anywhere, so nobody can run it yet.</step>
+<step><cmd>chmod u+x hello.sh; ls -l hello.sh</cmd>Add <code>x</code> for the owner only. The other letters did not change.</step>
+<step><cmd>chmod 755 hello.sh; ls -l hello.sh</cmd>Now use digits: owner 7 (<code>rwx</code>), group 5 (<code>r-x</code>), others 5 (<code>r-x</code>). That is what the task asked for.</step>
+<step><cmd>./hello.sh</cmd>It runs. The <code>./</code> says "the one in this folder".</step>
+</worked>
+<trap><bad>chmod 777 file</bad><good>chmod 755 file</good>777 lets anyone on the machine change your file. It makes an error go away by removing all protection.</trap>
+<trap><b>You can delete a file that you are not allowed to write to.</b> Deleting changes the folder's list of names, so it needs permission on the <em>folder</em>, not on the file.</trap>
+<take>Read 4, write 2, run 1. Add them up once each for user, group and others.</take>
+<ask><q>What does  chmod 640 report.txt  give?</q><opt>rwxr-----</opt><opt ok>rw-r-----</opt><opt>rw-rw----</opt><opt>r--rw----</opt><why>6 is rw-, 4 is r-- and 0 is ---.</why></ask>
+<ask><q>What do you need in order to cd into a folder?</q><opt>r on the folder</opt><opt>w on the folder</opt><opt ok>x on the folder</opt><opt>x on the files in it</opt><why>On a folder, x means you may enter it. r only lets you list the names.</why></ask>
+</lesson>
+
+<lesson id="essentials/inode">
+<h>Inodes and links</h>
+<sum>A file's name and the file itself are two different things. That is why one file can have two names.</sum>
+<picture>The inode is a person, and names are entries in phone books. A hard link is a second entry for the same person. A soft link is a note that says "look under Asha". If Asha's entry is removed, the note leads nowhere.</picture>
+<notes>
+<p>What you call a file is really three things:</p>
+<ul>
+<li>the <b>name</b>, kept in the folder</li>
+<li>the <b>inode</b>, a numbered record with the owner, size, permissions and dates</li>
+<li>the <b>data</b>, the contents themselves</li>
+</ul>
+<p>The folder only says "this name belongs to inode 131051". <code>ls -i</code> shows that number, and <code>stat</code> shows what the inode holds.</p>
+<table class="t"><tr><th></th><th>Hard link<br><code>ln a b</code></th><th>Soft link<br><code>ln -s a b</code></th></tr>
+<tr><td>What it is</td><td>another name for the same inode</td><td>a small file that stores a path</td></tr>
+<tr><td>If you delete <code>a</code></td><td>the data is still there under <code>b</code></td><td><code>b</code> is broken ("dangling")</td></tr>
+<tr><td>Can point to a folder</td><td>no</td><td>yes</td></tr>
+<tr><td>Can cross to another disk</td><td>no</td><td>yes</td></tr></table>
+<p>The data is only removed when its <mark>last name is gone</mark>. The number right after the permissions in <code>ls -l</code> is that count of names.</p>
+<p>In daily work you will mostly use soft links, because <code>ls -l</code> shows clearly where they point.</p>
+</notes>
+<worked><goal>Make a soft link and see what happens when its target disappears.</goal>
+<step><cmd>ln -s notes.txt shortcut</cmd>The order is the same as for <code>cp</code>: first the thing that exists, then the new name.</step>
+<step><cmd>ls -l shortcut</cmd>The <code>l</code> at the start and the arrow show that it is a link.</step>
+<step><cmd>head -n 1 shortcut</cmd>Reading the link reads the target.</step>
+<step><cmd>mv notes.txt renamed.txt</cmd>Now rename the target. The link still stores the old name.</step>
+<step><cmd fails>cat shortcut</cmd>The link is broken. It points to a name that no longer exists.</step>
+</worked>
+<trap><bad>ln -s shortcut notes.txt</bad><good>ln -s notes.txt shortcut</good>The existing file goes first. If you mix them up, remember that it works like <code>cp</code>.</trap>
+<trap><b>A relative target is read from the link's own folder,</b> not from the folder you were in. When the link is stored somewhere else, use an absolute path for the target.</trap>
+<take>A hard link is another name for the data. A soft link is a signpost to a name.</take>
+<ask><q>You delete the original file. Which link still opens the data?</q><opt>The soft link</opt><opt ok>The hard link</opt><opt>Both</opt><opt>Neither</opt><why>The hard link is an equal name for the same inode. The soft link only stored the deleted name.</why></ask>
+<ask><q>Where is the size and owner of a file stored?</q><opt>In its name</opt><opt>In the folder</opt><opt>In its data</opt><opt ok>In its inode</opt><why>The folder holds only names and inode numbers. The inode holds the details.</why></ask>
+</lesson>
+
+<lesson id="essentials/sys">
+<h>Ask the system about itself</h>
+<sum>Check memory, disk and processor, and meet the files that are not really files.</sum>
+<notes>
+<table class="t"><tr><th>Question</th><th>Command</th></tr>
+<tr><td>How much memory is free?</td><td><code>free -h</code></td></tr>
+<tr><td>How full are the disks?</td><td><code>df -h</code></td></tr>
+<tr><td>How big is this folder?</td><td><code>du -sh folder</code></td></tr>
+<tr><td>What processor is this?</td><td><code>cat /proc/cpuinfo</code></td></tr>
+<tr><td>Who am I, and in which groups?</td><td><code>whoami</code>, <code>id</code></td></tr>
+<tr><td>What is the date?</td><td><code>date</code>, <code>cal</code></td></tr></table>
+<p>In many commands <code>-h</code> stands for human-readable: <code>12G</code> instead of a long count of blocks.</p>
+<h3>/proc and /sys exist only in memory</h3>
+<p>Look at <code>/proc/cpuinfo</code> and you see text, but no such file is stored on the disk. The kernel <mark>writes the answer at the moment you read it</mark>. Each running process also has a folder there, named after its number.</p>
+<p>This is the Unix idea that "everything is a file". Because the kernel's information looks like text files, the tools you already know, such as <code>cat</code> and <code>head</code>, can read it.</p>
+</notes>
+<worked><goal>A server feels slow. Take a first look at its resources.</goal>
+<step><cmd>free -h</cmd>Read the <b>available</b> column, not <b>free</b>. Linux uses spare memory to speed up the disk and gives it back when programs need it.</step>
+<step><cmd>df -h</cmd>Look at <b>Use%</b> for <code>/</code>. A disk at 100% causes strange errors everywhere.</step>
+<step><cmd>cat /proc/version</cmd>The kernel version, straight from the kernel.</step>
+<step><cmd>date +%F</cmd>The date as year-month-day. This format sorts correctly, so it is ideal in file names.</step>
+</worked>
+<trap><b>"Free memory is almost zero, so the machine is full."</b> Usually it is not. Memory used as disk cache counts as used but is handed back at once. Trust the available column.</trap>
+<take>free for memory, df for disks, and /proc for whatever the kernel knows.</take>
+<ask><q>Where is the text in /proc/meminfo stored?</q><opt>On the disk, in /proc</opt><opt>In /etc</opt><opt ok>Nowhere: the kernel makes it when you read it</opt><opt>In your home folder</opt><why>/proc is a virtual file system. Its contents are created on demand.</why></ask>
+<ask><q>Which command shows how full each disk is?</q><opt ok>df -h</opt><opt>du -sh</opt><opt>free -h</opt><opt>ls -lh</opt><why>df is for whole disks. du adds up one folder, and free is about memory.</why></ask>
+</lesson>

@@ -1,0 +1,48 @@
+<lesson id="grep/opts">
+<h>grep: the options you will really use</h>
+<sum>The pattern says what to look for. The options say what to do with the lines that fit.</sum>
+<picture>A security guard with a photo. "Let only this person in" and "let everyone in but this person" use the same photo. Only the instruction is different.</picture>
+<notes>
+<table class="t"><tr><td><code>-i</code></td><td><b>i</b>gnore capital and small letters</td></tr><tr><td><code>-v</code></td><td>in<b>v</b>ert: lines that do <b>not</b> fit</td></tr><tr><td><code>-n</code></td><td>with line <b>n</b>umbers</td></tr><tr><td><code>-c</code></td><td><b>c</b>ount the lines</td></tr><tr><td><code>-o</code></td><td><b>o</b>nly the part that fits, each on its own line</td></tr><tr><td><code>-w</code></td><td>whole <b>w</b>ords</td></tr><tr><td><code>-e</code></td><td>one more pattern: <code>-e cat -e dog</code></td></tr><tr><td><code>-F</code></td><td><b>f</b>ixed text, no special characters</td></tr></table>
+<p>They can be combined: <code>grep -inw the file</code>.</p>
+<h3>-o changes everything</h3>
+<p>Normally grep gives you whole lines. With <code>-o</code> it gives you <mark>only what matched</mark>. It turns grep from a filter into a tool that pulls data out of text.</p>
+</notes>
+<worked><goal>Ask different questions about the web server's log.</goal>
+<step><cmd>grep -c ' 404 ' access.log</cmd>How many requests were not found?</step>
+<step><cmd>grep -v ' 200 ' access.log | cut -d ' ' -f 6,8</cmd>Everything that did not go well, with path and status.</step>
+<step><cmd>grep -oE '^[0-9.]+' access.log | sort -u</cmd>Only the addresses, each one once.</step>
+<step><cmd>grep -n apple fruits.txt</cmd>With line numbers, to find the place in an editor.</step>
+<step><cmd>grep -iw THE notes.txt</cmd>The word "the", in any spelling, but not "there" or "other".</step>
+</worked>
+<trap><b><code>-c</code> counts lines, not matches.</b> A line with three apples counts once. For all matches: <code>grep -o apple f | wc -l</code></trap>
+<trap><bad>grep -v cat | grep -v dog</bad><good>grep -v -e cat -e dog</good>Both work. But "<code>grep -v 'cat dog'</code>" does not: it looks for the text "cat dog".</trap>
+<take>-v turns the question around, -o keeps only the match, -c counts lines.</take>
+<ask><q>You want all lines except comments that start with #. Which command?</q><opt>grep '^#' f</opt><opt ok>grep -v '^#' f</opt><opt>grep -o '#' f</opt><opt>grep -c '#' f</opt><why>The pattern describes the comments, and -v keeps everything else.</why></ask>
+<ask><q>A line is "aaa". What does  grep -c a  count for it?</q><opt ok>1</opt><opt>3</opt><opt>0</opt><opt>2</opt><why>-c counts matching lines, and this is one line.</why></ask>
+</lesson>
+
+<lesson id="grep/context">
+<h>Search a whole project</h>
+<sum>Search in every file below a folder, see the lines around a match, and use grep in decisions.</sum>
+<picture>Looking for a sentence in a stack of notebooks. You want to know which notebook, which page, and what is written around it.</picture>
+<notes>
+<table class="t"><tr><td><code>-r</code></td><td><b>r</b>ecursive: this folder and everything below</td></tr><tr><td><code>-l</code></td><td>only the names of the files with a match</td></tr><tr><td><code>--include='*.py'</code></td><td>only such files</td></tr><tr><td><code>-A 2</code></td><td>and 2 lines <b>a</b>fter</td></tr><tr><td><code>-B 2</code></td><td>and 2 lines <b>b</b>efore</td></tr><tr><td><code>-C 2</code></td><td>both sides: <b>c</b>ontext</td></tr><tr><td><code>-q</code></td><td><b>q</b>uiet: print nothing, only set the exit status</td></tr><tr><td><code>-f list</code></td><td>read the patterns from a file</td></tr></table>
+<h3>grep as a question</h3>
+<p>grep leaves <b>0</b> when it found something, <b>1</b> when not, and <b>2</b> for an error. With <code>-q</code> it says nothing at all and becomes <mark>a pure yes or no</mark>, made for <code>if</code> and <code>&amp;&amp;</code>.</p>
+<h3>Compare two lists</h3>
+<p><code>grep -Fxf a b</code> prints the lines of b that are also in a. <code>-F</code> fixed text, <code>-x</code> whole lines, <code>-f a</code> patterns from a. Add <code>-v</code> for the lines that are missing in a.</p>
+</notes>
+<worked><goal>Find where something is mentioned, and compare two lists.</goal>
+<step><cmd>grep -rn milk .</cmd>File, line number and text, separated by colons.</step>
+<step><cmd>grep -rl apple .</cmd>Only the names of the files.</step>
+<step><cmd>grep -B 1 -A 1 cherry fruits.txt</cmd>The match with one line before and one after.</step>
+<step><cmd>grep -q banana fruits.txt &amp;&amp; echo "we have bananas"</cmd>A yes or no question.</step>
+<step><cmd>printf 'apple\nfig\nmango\n' &gt; want.txt; grep -vxFf fruits.txt want.txt</cmd>Which fruits do I want that are not in the list?</step>
+</worked>
+<trap><bad>grep -r '*.py' import</bad><good>grep -r --include='*.py' import .</good>The first thing after the options is always the pattern, then come the places.</trap>
+<trap><b>grep without a file name waits.</b> <code>grep error</code> reads your keyboard. Press <kbd>Ctrl</kbd> <kbd>C</kbd> and add the file.</trap>
+<take>-r searches everywhere below, -C shows the surroundings, -q answers yes or no.</take>
+<ask><q>Which command prints only the names of files that contain TODO?</q><opt>grep -rn TODO .</opt><opt>grep -rc TODO .</opt><opt ok>grep -rl TODO .</opt><opt>grep -rq TODO .</opt><why>-l lists the files. -q would print nothing at all.</why></ask>
+<ask><q>What is the exit status of grep when no line matches?</q><opt>0</opt><opt ok>1</opt><opt>2</opt><opt>127</opt><why>1 means "not found". 2 is for real errors, such as a missing file.</why></ask>
+</lesson>

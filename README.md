@@ -1,44 +1,75 @@
-# System Commands (SE2001) and Linux and Programming (CS1102) – Interactive Book
+# System Commands (SE2001) and Linux and Programming (CS1102): interactive book
 
 Curated and created by Ammar Hashmi, for IIT Madras BS students taking System Commands (SE2001) and Linux and Programming (CS1102).
 
-Open `navigating-linux-interactive-book.html` (or `index.html`, an identical copy) in any browser. It works offline and includes:
+Open `index.html` in any browser (`navigating-linux-interactive-book.html` is an identical copy). It works offline, needs no login, and keeps your progress on your own device.
 
-- 14 chapters that follow the weekly lectures, with runnable examples
-- a simulated Bash terminal (sandbox), terminal challenges, quizzes and flashcards
-- a live file-system tree beside the terminal that highlights what each command created, changed, removed or chmod-ed
-- a Pipe lab (and a Visualize button on every pipeline example) that steps through a pipeline stage by stage
-- Fix the command: broken commands to debug, and Predict the output: guess first, then run (also a Predict button on every example)
-- Start here: install paths (WSL, VM, live USB, dual boot, Mac), a five-question distro picker and a nine-step guided first run in the terminal
-- Explain button on every example and an `explain <command>` terminal command that break a command into parts, plus friendly hints for common errors
-- Mock exam mode (15, 30 or 50 timed questions from every chapter, flagging, review of mistakes), shareable result cards (PNG) and a printable completion certificate
-- Story missions (3 cases, 10 missions that build their own files in the sandbox and check your work), 4 real-world mini projects (backup script, cron, SSH hardening, Flask deployment), 50 interview questions with a quiz-me mode
-- Daily command and question with streaks, 16 badges, three learning paths (exam, data science and AI, web developer)
-- Bonus chapter 15: Linux for AI/ML and remote work
-- Chapter summaries in Hindi and Tamil (machine-drafted, marked as such, please review) and a listen mode that reads a chapter aloud
-- Shareable pipe-lab links, and an installable offline app (`manifest.webmanifest`, `sw.js`, `icons/`) when served over http(s)
-- a cheat sheet and a regex / sed / awk / grep playground
-- Light, Dark and Reading themes
+## What is inside
+
+- **A switch between the two courses.** The official pages of both courses list the same ten weeks, so both show them. *Linux* also shows what goes further: electronics, AI and remote work, mini projects, learning paths and interview questions.
+- **77 lessons**, week by week in the order of the lectures. Each has a picture that you step through, notes, a worked example, common mistakes and a check.
+- **Labs** in a simulated Bash: first steps, small tasks, broken commands to repair, and longer questions with **test cases**. Every lab has test cases: open one, then the tab *Test cases*. Up to two are public (input, expected output, your output), the private ones run on Submit.
+- **Question bank**: 272 End Term questions of eight papers, by week, by year or by topic, with feedback, short notes, saved questions, mistakes and a timed paper.
+- **Cheat sheet** with its own search, on Home and as a page. **Lecture finder**: search a command, see which lecture teaches it.
+- Predict the output, pipe viewer, playground (regex, sed, awk, grep), flashcards, mixed quiz, timed quiz, daily practice.
+- A **Progress** page: lessons, labs, exam questions, the days you studied and badges as the keys of a keyboard. It is all kept in the browser; *Download a copy* and *Open a copy* move it to another device.
+- The path at the top (`$ cd ~ / Lessons / Week 3`) is a menu: every part of it can be changed, also the section.
+- **Focus** (the round button, or the key F) hides everything but the page.
+- A side column that can be resized, four styles (Ubuntu, Fedora, Academic, Monochrome), three modes (light, dark, reading) and the text size.
+- Chapter summaries in Hindi and Tamil (machine-drafted, please review).
 
 ## Working on it
+
+Only HTML, CSS, JavaScript and Python. Nothing has to be installed to build or test it, apart from Python and Node.
 
 | Task | Command |
 | --- | --- |
 | Rebuild both HTML files from `src/` | `python3 build.py` |
-| Run the regression tests | `node test.js` |
+| Run the tests (every lesson, example and lab answer) | `node test.js` |
 
-Layout of the source:
+| To change | Edit |
+| --- | --- |
+| the text of a lesson | `src/lessons/NN-chapter.html` |
+| its picture | `src/pictures/NN-chapter.js` |
+| the order of the weeks, or what belongs to which course | `src/data/weeks.js` (`only: 'linux'` marks what only the Linux course shows) |
+| a longer lab with test cases | `src/data/labs-cases.js`, `labs-course.js` |
+| test cases of a short lab | `LAB_MORE` at the end of `src/data/labs-course.js` |
+| exam questions | `src/bank/YYYY-MM.txt`, one file per paper; short notes and topics in `notes.txt` |
+| the other labs | `src/data/content1-4.js` (challenges), `practice.js` (broken commands), `missions.js` (cases) |
+| quiz questions | `src/data/content1-4.js`, `quiz_extra.js` |
+| the moving pictures on Home | `src/app/4b-hero.js`, `src/css/3a-hero.css` |
+| what the top bar shows on a page | `src/app/2b-topbar.js` |
+| a page | `src/app/*.js`, joined in the order of their names |
+| the look | `src/css/*.css`, colours in `1-base.css` and `1b-styles.css` |
+| the simulated shell | `src/lib/engine.js` |
 
-- `src/engine.js` – the simulated shell, sed, awk and regex translation (no DOM, runs under Node)
-- `src/learn.js` – pipeline stepping, file-system diff and tree rows, answer marking (no DOM, runs under Node)
-- `src/practice.js` – the Fix the command and Predict the output exercises and the Pipe lab presets; `node test.js` checks every one against the simulator
-- `src/growth.js` – DOM-free logic for the install guides, distro picker, command explainer, error hints, guided tour, exam builder/grader and certificate helpers (tested by `node test.js`)
-- `src/app_growth.js` – the pages and widgets for those features; `build.py` splices it into `app.js` at the `/*@@GROWTH@@*/` marker
-- `src/growth2.js` – DOM-free logic for missions, streaks, daily picks, badges, paths and share links; `src/missions.js`, `src/projects.js`, `src/interview.js`, `src/i18n.js`, `src/content4.js` – the content for those features and the bonus chapter (all validated by `node test.js`)
-- `src/content1-3.js`, `src/quiz_extra.js` – chapter text, commands, examples and quiz questions
-- `src/app.js`, `src/app.css` – the interface
-- `lectures.json` – the lecture index shown on the Lecture map (`parse.py` regenerates it from a text export of the course index)
+A new exam paper is a new text file in `src/bank`. The first line is `# May 2027`, and a question looks like this:
 
-After editing anything in `src/`, run `python3 build.py` and `node test.js`, then commit the rebuilt HTML files together with the source.
+```
+@ 2027-05-1
+title: Count the matching lines
+topic: 4a
+marks: 5
+answer: B
 
-Based on the course command index and the companion text "Navigating Linux" by Sayan Ghosh (IIT Madras, CC BY-NC-ND 4.0). Explanations and examples here are newly written; please read the original book for full coverage.
+What does this print?
+
+    grep -c root /etc/passwd
+
+A: the lines
+B: the number of lines
+
+> `-c` counts lines, not words.
+```
+
+`src/css/99-tailwind.css` is generated by Tailwind CSS 4 with the prefix `tw:`. It only has to be made again when a new `tw:` class is used.
+
+After a change, run both commands and commit the rebuilt HTML files together with the source.
+
+## Putting it online
+
+GitHub Pages can serve the folder as it is: *Settings, Pages, Deploy from a branch*, then the main branch and the root folder. Over https the book can also be installed as an app (`manifest.webmanifest`, `sw.js`).
+
+## Credits
+
+Based on the course command index and the companion text "Navigating Linux" by Sayan Ghosh (IIT Madras, CC BY-NC-ND 4.0). Explanations, examples and lab questions here are newly written; please read the original book for full coverage. Icons: Lucide (ISC licence). Styles: partly Tailwind CSS (MIT licence).

@@ -1,0 +1,33 @@
+/* Styles other than Ubuntu. Each one only names its colours; 1-base.css has the full list of names.
+   A style works together with the three modes: light, dark and reading. */
+:root[data-style="fedora"]{
+  --ink:#16202e;--ink2:#546274;--line:#d9e1ec;--code-bg:#eef3f9;--band:#f0f5fb;--cover:#ebf2fb;--rail:#f7f9fc;--hole:#c2d0e2;
+  --accent:#2a5ea8;--accent-soft:#e2edfa;--accent2:#294172;--pop:#3c6eb4;--btn:#2f66b3;--bar:#16294d;--bar2:#294172;--bar-accent:#8ec4f5;--mark:#ffe2a0;--lift:20 40 80;
+  --t-bg:#141d2e;--t-bar:#1d2940;--t-ink:#e8eef6;--t-dim:#9fb0c7;--t-line:#31415d;--t-green:#8fd6a4;--t-blue:#7fbdf5;
+}
+:root[data-style="academic"]{
+  --sans:Charter,"Bitstream Charter","Sitka Text",Cambria,Georgia,serif;--title:"Sitka Heading","Sitka Text",Charter,Cambria,Georgia,serif;
+  --ink:#1e2230;--ink2:#5b6072;--line:#dcdde4;--code-bg:#f0f1f5;--band:#f3f4f8;--cover:#eff0f6;--rail:#f8f8fa;--hole:#c8cad6;
+  --accent:#8c1f33;--accent-soft:#f7e6e9;--accent2:#2b3563;--pop:#a52a40;--btn:#9b2438;--bar:#1c2340;--bar2:#2b3563;--bar-accent:#f0b9a5;--mark:#fbe3a6;--lift:28 35 64;
+  --t-bg:#1b2038;--t-bar:#252b48;--t-ink:#eceef6;--t-dim:#a6acc6;--t-line:#3a4164;--t-green:#a5d6a7;--t-blue:#9fc1f0;
+}
+:root[data-style="mono"]{
+  --ink:#141414;--ink2:#5c5c5c;--line:#e0e0e0;--code-bg:#f1f1f1;--band:#f5f5f5;--cover:#f0f0f0;--rail:#f8f8f8;--hole:#c9c9c9;
+  --accent:#1a1a1a;--accent-soft:#e8e8e8;--accent2:#3d3d3d;--pop:#4a4a4a;--btn:#ffffff;--btn-ink:#141414;--bar:#141414;--bar2:#2a2a2a;--bar-accent:#d6d6d6;--mark:#dcdcdc;--lift:0 0 0;
+  --t-bg:#161616;--t-bar:#232323;--t-ink:#ededed;--t-dim:#a3a3a3;--t-line:#3a3a3a;--t-green:#ffffff;--t-blue:#c4c4c4;--t-sand:#d9d9d9;
+}
+:root[data-theme="dark"][data-style="fedora"]{
+  --bg:#10182a;--panel:#162138;--ink:#e6edf6;--ink2:#a3b2c8;--line:#2a3a55;--code-bg:#1c2942;--band:#18243b;--cover:#1a2740;--rail:#0d1423;--hole:#3b4f70;
+  --accent:#84bdf4;--accent-soft:#1f3557;--on-accent:#0b1a30;--accent2:#b0cdf0;--mark:#5a4a18;--bar:#0b1428;--bar2:#172748;--t-bg:#0c1322;--t-bar:#152036;
+}
+:root[data-theme="dark"][data-style="academic"]{
+  --bg:#161927;--panel:#1d2132;--ink:#e9eaf2;--ink2:#abb0c4;--line:#32374d;--code-bg:#24293c;--band:#1f2435;--cover:#23283b;--rail:#12141f;--hole:#464c67;
+  --accent:#f0a3ae;--accent-soft:#3c2430;--on-accent:#2b0d14;--accent2:#b9c2ee;--mark:#5a4a18;--bar:#10142a;--bar2:#1c2340;--t-bg:#10131f;--t-bar:#1a1e2f;
+}
+:root[data-theme="dark"][data-style="mono"]{
+  --bg:#141414;--panel:#1c1c1c;--ink:#ededed;--ink2:#ababab;--line:#333333;--code-bg:#262626;--band:#1f1f1f;--cover:#232323;--rail:#0f0f0f;--hole:#4a4a4a;
+  --accent:#f2f2f2;--accent-soft:#303030;--on-accent:#141414;--accent2:#d0d0d0;--mark:#4d4d4d;--bar:#0a0a0a;--bar2:#1a1a1a;--t-bg:#0d0d0d;--t-bar:#191919;
+}
+:root[data-theme="reading"][data-style="fedora"]{--bg:#eef2f6;--panel:#f6f8fa;--code-bg:#e1e8f0;--band:#e4ebf3;--cover:#dfe8f2;--rail:#e8edf3;--line:#cbd6e2;--bar:#294172;--bar2:#34508a}
+:root[data-theme="reading"][data-style="academic"]{--bg:#f4f1ea;--panel:#faf8f3;--code-bg:#e9e4d8;--band:#ebe7dc;--cover:#e9e4d8;--rail:#eeeae1;--line:#d6d0c2;--hole:#c0b8a6;--bar:#3a3f5c;--bar2:#4a5073}
+:root[data-theme="reading"][data-style="mono"]{--bg:#ececec;--panel:#f4f4f4;--code-bg:#dedede;--band:#e2e2e2;--cover:#dcdcdc;--rail:#e4e4e4;--line:#cbcbcb;--ink:#2b2b2b;--bar:#3a3a3a;--bar2:#4a4a4a}

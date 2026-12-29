@@ -1,0 +1,123 @@
+<lesson id="extras/git">
+<h>Git: a history for your files</h>
+<sum>Save the state of a project, look back at any time, and work with others without mailing files around.</sum>
+<picture>Save points in a game. Before the difficult level you save. If it goes wrong, you load. And two players can each go on from the same save point.</picture>
+<notes>
+<p>Without Git, a folder ends up with <code>final.py</code>, <code>final2.py</code> and <code>final_really.py</code>. With Git there is one <code>app.py</code> and a list of all its earlier states.</p>
+<h3>Three places</h3>
+<table class="t"><tr><td><b>Working folder</b></td><td>the files you edit</td></tr><tr><td><b>Staging area</b></td><td>what the next save point will contain</td></tr><tr><td><b>Repository</b></td><td>all save points, called <b>commits</b>, in the hidden folder <code>.git</code></td></tr></table>
+<p><mark><code>git add</code> chooses, <code>git commit</code> saves.</mark> Because these are two steps, you can put changes that belong together into one commit.</p>
+<h3>Every day</h3>
+<table class="t"><tr><td><code>git init</code>, <code>git clone url</code></td><td>begin a new repository, or copy one</td></tr><tr><td><code>git status</code></td><td>what has changed? Use it all the time.</td></tr><tr><td><code>git diff</code></td><td>which lines have changed?</td></tr><tr><td><code>git log --oneline</code></td><td>the list of commits</td></tr><tr><td><code>git restore f</code></td><td>throw away my changes in f</td></tr></table>
+<h3>Branches and other people</h3>
+<table class="t"><tr><td><code>git switch -c idea</code></td><td>a new line of work; the old one stays safe</td></tr><tr><td><code>git merge idea</code></td><td>bring that work into the current branch</td></tr><tr><td><code>git pull</code></td><td>get what others have done</td></tr><tr><td><code>git push</code></td><td>send what you have done</td></tr></table>
+<p>If two people change the same line, Git cannot decide. That is a <b>conflict</b>: open the file, choose, remove the marks, then <code>git add</code> and <code>git commit</code>.</p>
+<p>A file called <code>.gitignore</code> lists what Git shall not look at: passwords, big data, temporary files.</p>
+</notes>
+<worked><goal>Two save points, and a look back.</goal>
+<step><cmd>git init</cmd><out>Initialized empty Git repository in /home/student/app/.git/</out>Now this folder has a history.</step>
+<step><cmd>git status --short</cmd><out>?? app.py</out>Two question marks: Git sees this file, but does not follow it yet.</step>
+<step><cmd>git add app.py; git commit -m "First version"</cmd><out>[main (root-commit) 3f9a1c2] First version
+ 1 file changed, 1 insertion(+)
+ create mode 100644 app.py</out>The first save point. Its number is <code>3f9a1c2</code>.</step>
+<step><cmd>git diff</cmd><out>--- a/app.py
++++ b/app.py
+@@ -1 +1,2 @@
+ print("hello")
++print("world")</out>After an edit: the line with + is new.</step>
+<step><cmd>git commit -am "Say world, too"; git log --oneline</cmd><out>[main 8c41d07] Say world, too
+ 1 file changed, 1 insertion(+)
+8c41d07 (HEAD -> main) Say world, too
+3f9a1c2 First version</out><code>-a</code> adds all files that Git already knows. The newest commit is at the top.</step>
+</worked>
+<trap><b><code>git commit</code> does not send anything.</b> It saves on your own machine. The others see it only after <code>git push</code>.</trap>
+<trap><b>A password that was committed stays in the history</b>, even if you delete the file later. Change the password.</trap>
+<take>add chooses, commit saves, push shares.</take>
+<ask><q>You edited two files, but want only one of them in the next commit. What do you do?</q><opt>git commit -a</opt><opt ok>git add that one file, then git commit</opt><opt>Delete the other file</opt><opt>git push that one file</opt><why>Only what is in the staging area goes into the commit.</why></ask>
+<ask><q>Which command shows the lines you changed since the last add?</q><opt>git log</opt><opt>git status</opt><opt ok>git diff</opt><opt>git show-changes</opt><why>status names the files, diff shows the lines.</why></ask>
+</lesson>
+
+<lesson id="extras/hw">
+<h>Look at the hardware</h>
+<sum>Which processor, how much memory, which disks, and what is plugged in?</sum>
+<picture>The sticker on the back of a fridge. You need not open anything to know the model and the power it takes.</picture>
+<notes>
+<table class="t"><tr><th>Question</th><th>Command</th></tr><tr><td>Which processor?</td><td><code>lscpu</code>, <code>/proc/cpuinfo</code></td></tr><tr><td>How much memory is free?</td><td><code>free -h</code>, <code>/proc/meminfo</code></td></tr><tr><td>Which disks and parts?</td><td><code>lsblk</code>, <code>sudo fdisk -l</code></td></tr><tr><td>How full are they?</td><td><code>df -h</code></td></tr><tr><td>Which cards are built in?</td><td><code>lspci</code></td></tr><tr><td>What is plugged in by USB?</td><td><code>lsusb</code></td></tr><tr><td>Everything in one report?</td><td><code>sudo lshw -short</code>, <code>hwinfo</code></td></tr><tr><td>Maker, serial number, BIOS?</td><td><code>sudo dmidecode</code></td></tr><tr><td>What did the kernel say?</td><td><code>dmesg</code></td></tr></table>
+<h3>Test and watch</h3>
+<table class="t"><tr><td><code>hdparm -t /dev/sda</code></td><td>how fast can the disk be read?</td></tr><tr><td><code>memtester 100M 1</code></td><td>is the memory in order?</td></tr><tr><td><code>iostat</code>, <code>mpstat</code>, <code>sar</code></td><td>load over time, from the package <code>sysstat</code></td></tr><tr><td><code>upower -d</code></td><td>the battery</td></tr><tr><td><code>clinfo</code></td><td>graphics cards that can calculate (OpenCL)</td></tr></table>
+<p><mark>Most of these only read.</mark> They ask the kernel, which shows its knowledge as files in <code>/proc</code> and <code>/sys</code>. Many need <code>sudo</code> to show everything.</p>
+</notes>
+<worked><goal>Get to know an unknown machine in one minute.</goal>
+<step><cmd>lscpu | head -n 5</cmd><out>Architecture:             x86_64
+  CPU op-mode(s):         32-bit, 64-bit
+CPU(s):                   2
+  On-line CPU(s) list:    0,1
+Vendor ID:                GenuineIntel</out>Two processors, 64 bit.</step>
+<step><cmd>free -h</cmd>Look at "available", not at "free". Linux uses empty memory as a cache and gives it back when it is needed.</step>
+<step><cmd>lsblk</cmd><out>NAME   MAJ:MIN RM  SIZE RO TYPE MOUNTPOINTS
+sda      8:0    0   40G  0 disk
+├─sda1   8:1    0   39G  0 part /
+└─sda2   8:2    0    1G  0 part [SWAP]</out>One disk with two parts. The first one is the root folder.</step>
+<step><cmd>df -h /</cmd>And how full it is.</step>
+<step><cmd>grep -c processor /proc/cpuinfo</cmd>The kernel's own list. One block per processor.</step>
+</worked>
+<trap><b><code>fdisk</code> without <code>-l</code> is an editor for disks.</b> One wrong step deletes a whole disk. To look, always write <code>-l</code>.</trap>
+<take>ls + thing: lscpu, lsblk, lspci, lsusb. And df, free for "how much is left".</take>
+<ask><q>free -h shows little "free", but a lot "available". What does it mean?</q><opt>The machine is out of memory</opt><opt ok>All is well, Linux uses spare memory as a cache</opt><opt>The memory is broken</opt><opt>You must restart</opt><why>The cache is given back as soon as a program needs the space.</why></ask>
+</lesson>
+
+<lesson id="extras/ps1">
+<h>Your prompt, your rules</h>
+<sum>PS1 is the text in front of your commands. It is a variable like any other.</sum>
+<picture>The name plate on an office door. It tells visitors who works here and in which department. You decide what is on it.</picture>
+<notes>
+<table class="t"><tr><td><code>PS1</code></td><td>the normal prompt</td></tr><tr><td><code>PS2</code></td><td>when a command goes on in the next line, usually <code>&gt; </code></td></tr><tr><td><code>PS3</code></td><td>the question of <code>select</code></td></tr><tr><td><code>PS4</code></td><td>in front of each line with <code>set -x</code>, usually <code>+ </code></td></tr></table>
+<h3>Codes</h3>
+<table class="t"><tr><td><code>\u</code></td><td>user</td></tr><tr><td><code>\h</code> <code>\H</code></td><td>host name, short or complete</td></tr><tr><td><code>\w</code> <code>\W</code></td><td>folder, whole path or only the last part</td></tr><tr><td><code>\t</code> <code>\T</code> <code>\A</code> <code>\@</code></td><td>time: 24 hours with seconds, 12 hours, 24 hours short, with am/pm</td></tr><tr><td><code>\d</code></td><td>date</td></tr><tr><td><code>\#</code> <code>\!</code></td><td>number of the command, in this shell or in the history</td></tr><tr><td><code>\$</code></td><td><code>#</code> for root, <code>$</code> for all others</td></tr><tr><td><code>\n</code> <code>\\</code></td><td>line break, backslash</td></tr></table>
+<p>Ubuntu's usual prompt is <code>\u@\h:\w\$ </code> with some colour.</p>
+<h3>Colour</h3>
+<p><code>\[\e[32m\]</code> switches to green, <code>\[\e[0m\]</code> back to normal. <mark>The <code>\[ \]</code> tell bash that these characters take up no space.</mark></p>
+<p>What you type at the prompt is gone when you close the terminal. Put the line into <code>~/.bashrc</code> to keep it.</p>
+<h3>Python has one, too</h3>
+<p>In the Python shell the prompts are <code>sys.ps1</code> and <code>sys.ps2</code>. They begin as <code>&gt;&gt;&gt; </code> and <code>... </code>.</p>
+</notes>
+<worked><goal>Change the prompt step by step.</goal>
+<step><cmd>PS1='\W\$ '</cmd><out>docs$ </out>Only the last part of the path. Handy when folders are deep.</step>
+<step><cmd>PS1='[\A] \u:\w\$ '</cmd><out>[10:30] student:~/docs$ </out>With the time in front.</step>
+<step><cmd>PS1='\[\e[32m\]\u@\h\[\e[0m\]:\w\$ '</cmd><out>student@linuxlab:~/docs$ </out>User and host in green, the rest as usual.</step>
+<step><cmd>source ~/.bashrc</cmd><out>student@linuxlab:~/docs$ </out>Back to what is stored in your settings.</step>
+</worked>
+<trap><b>Colour without <code>\[ \]</code></b> confuses the shell: long commands write over themselves.</trap>
+<trap><bad>PS1="$PWD $ "</bad><good>PS1='\w \$ '</good>In double quotes the folder is filled in once, now. It will never change again.</trap>
+<take>\u who, \h where, \w which folder, \$ root or not.</take>
+<ask><q>PS1='\u:\W\$ ', and you are student in /home/student/docs. What do you see?</q><opt>student:~/docs$</opt><opt ok>student:docs$</opt><opt>student:/home/student/docs$</opt><opt>docs:student$</opt><why>Capital \W shows only the last part of the path.</why></ask>
+</lesson>
+
+<lesson id="extras/storage">
+<h>Disks that work together: LVM and RAID</h>
+<sum>LVM makes storage flexible. RAID makes it safe, fast, or both.</sum>
+<picture>LVM is a kitchen with movable walls: you can give a room more space at any time. RAID is several cooks: they share the work, or each has a copy of the recipe in case one falls ill.</picture>
+<notes>
+<h3>LVM: three layers</h3>
+<table class="t"><tr><td><b>PV</b>, physical volume</td><td>a disk or a part of it, <code>pvcreate</code></td></tr><tr><td><b>VG</b>, volume group</td><td>several PVs in one pool, <code>vgcreate</code></td></tr><tr><td><b>LV</b>, logical volume</td><td>a piece of the pool that you use like a disk, <code>lvcreate</code></td></tr></table>
+<p>If a volume is full, <code>lvextend</code> makes it bigger, even across several disks. <mark>LVM alone does not protect you from a broken disk.</mark></p>
+<h3>RAID</h3>
+<table class="t"><tr><th>Level</th><th>Idea</th><th>Disks</th><th>May fail</th><th>Space with n disks</th></tr><tr><td><b>0</b></td><td>striping: split the data. Fast.</td><td>2 or more</td><td>none</td><td>n</td></tr><tr><td><b>1</b></td><td>mirroring: the same on every disk</td><td>2 or more</td><td>all but one</td><td>1</td></tr><tr><td><b>5</b></td><td>striping, plus one parity</td><td>3 or more</td><td>1</td><td>n − 1</td></tr><tr><td><b>6</b></td><td>striping, plus two parities</td><td>4 or more</td><td>2</td><td>n − 2</td></tr><tr><td><b>10</b></td><td>pairs of mirrors, striped</td><td>4 or more</td><td>1 per pair</td><td>n / 2</td></tr></table>
+<p><b>Parity</b> is a check value. From the remaining disks and the parity, the missing data can be calculated. It is spread over all disks, so that no single one has all the work.</p>
+<p>In Linux, <code>mdadm</code> builds a RAID in software, and <code>cat /proc/mdstat</code> shows its state.</p>
+</notes>
+<worked><goal>Two disks become one pool, and a volume grows.</goal>
+<step><cmd>sudo pvcreate /dev/sdb /dev/sdc</cmd><out>  Physical volume "/dev/sdb" successfully created.
+  Physical volume "/dev/sdc" successfully created.</out>Two disks are prepared.</step>
+<step><cmd>sudo vgcreate data /dev/sdb /dev/sdc</cmd><out>  Volume group "data" successfully created</out>One pool with the space of both.</step>
+<step><cmd>sudo lvcreate -n photos -L 50G data</cmd><out>  Logical volume "photos" created.</out>50 GB of it as a volume of its own.</step>
+<step><cmd>sudo lvextend -r -L +20G /dev/data/photos</cmd><out>  Size of logical volume data/photos changed from 50.00 GiB to 70.00 GiB.
+  Logical volume data/photos successfully resized.</out>Later: 20 GB more. <code>-r</code> makes the file system grow as well.</step>
+<step><cmd>echo "4 disks of 2 TB: RAID5 $(( (4-1)*2 )) TB, RAID6 $(( (4-2)*2 )) TB, RAID10 $(( 4*2/2 )) TB"</cmd>How much space is left for you?</step>
+</worked>
+<trap><b>RAID is not a backup.</b> If you delete a file, it is gone on all disks at the same moment.</trap>
+<trap><b>RAID 0 is the opposite of safe.</b> If one of four disks fails, all the data is lost.</trap>
+<take>0 fast, 1 copy, 5 survives one, 6 survives two. LVM is for flexible sizes.</take>
+<ask><q>Five disks of 1 TB in RAID 5. How much can you store?</q><opt>5 TB</opt><opt ok>4 TB</opt><opt>3 TB</opt><opt>2.5 TB</opt><why>The space of one disk is needed for parity.</why></ask>
+<ask><q>Which level survives the loss of any two disks?</q><opt>RAID 0</opt><opt>RAID 5</opt><opt ok>RAID 6</opt><opt>RAID 10</opt><why>RAID 6 has two parities. RAID 10 survives two only if they are not from the same pair.</why></ask>
+</lesson>

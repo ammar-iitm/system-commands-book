@@ -1,0 +1,1069 @@
+# Jan 2026
+
+@ 3000-2
+title: Meaning of 30 8-10 * * 1-5
+topic: 8a
+marks: 5
+answer: B
+commands: crontab
+like: 3001-18 2955-14
+
+The following entry is made to crontab.
+```
+30 8-10 * * 1-5 job.sh
+```
+At what time does the script run
+
+Note: the following is the Cron format
+```
+┌────────── minute (0–59)
+│ ┌──────── hour (0–23)
+│ │ ┌────── day of month (1–31)
+│ │ │ ┌──── month (1–12 or *)
+│ │ │ │ ┌── day of week (0–7) (0 or 7 = Sunday)
+* * * * *  command or script to execute
+```
+
+A) 8:30 only on weekdays
+B) 8:30, 9:30, 10:30 only on weekdays
+C) Every 30 minutes
+D) Every hour
+
+> The hour place holds a range, 8 to 10, and the minute is 30. So the job runs at 8:30, 9:30 and 10:30. The last place, `1-5`, limits it to Monday to Friday.
+
+@ 3000-3
+title: uniq without sort
+topic: 3b
+marks: 5
+answer: D
+commands: tr uniq wc
+like: 3001-2 2956-15
+
+What will be the output of the following command:
+```
+echo a b a a b | tr ' ' '\n' | uniq | wc -l
+```
+
+A) 2
+B) 3
+C) 5
+D) 4
+
+> `uniq` compares each line only with the line just before it. The lines are a, b, a, a, b, and only the two a's in the middle are neighbours, so four lines are left: a, b, a, b. With a `sort` before `uniq` the answer would have been 2.
+
+@ 3000-4
+title: Reorder a date with sed
+topic: 8b
+marks: 5
+answer: A
+commands: sed
+
+What is the output after executing the following script?
+```
+echo "2025-12-31" | sed -E 's/([0-9]{4})-([0-9]{2})-([0-9]{2})/\3\/\2\/\1/'
+```
+
+A) 31/12/2025
+B) 2025/12/31
+C) 12/31/2025
+D) unchanged
+
+> Three groups are caught: 2025, 12 and 31. The replacement writes them as 3, 2, 1, so day, month, year. `\/` is only an ordinary slash, protected so that sed does not take it for the end of the replacement.
+
+@ 3000-5
+title: sed one-liner that reverses lines
+topic: 8b
+marks: 5
+answer: C
+commands: sed
+like: 3001-11 3000-6
+
+A system administrator receives a daily application log file where the most recent entries appear at the bottom, but the monitoring dashboard requires the latest entries to appear at the top for quick analysis.
+
+Instead of manually editing the file, the admin executes the following **sed** command on the log file
+```
+sed '1!G;h;$!d'
+```
+What does the above sed script do to the contents of the file?
+
+A) Removes duplicate lines
+B) Sorts the file alphabetically
+C) Reverses the order of lines
+D) Deletes the last line
+
+> sed has a second storage place, the hold space. For each line except the first, `G` adds everything held so far below the new line, and `h` stores the result again. So each new line lands on top of the older ones. `$!d` prints nothing until the last line, and then the whole pile comes out upside down, just like the command `tac`.
+
+@ 3000-6
+title: sed one-liner that joins lines
+topic: 8b
+marks: 5
+answer: B
+commands: sed
+like: 3001-11 3000-5
+
+A data engineer has a text file where each record appears on a separate line, but a legacy reporting system requires all the data to be sent as a single-line input with values separated by spaces.
+
+To achieve this transformation, the engineer runs the following **sed** command
+```
+sed ':a;N;$!ba;s/\n/ /g'
+```
+What is the purpose of the above **sed** script?
+
+A) Split lines
+B) Join all lines into one
+C) Reverse lines
+D) Delete the newline at the end
+
+> `:a` is a label, `N` adds the next line, and `$!ba` jumps back to the label unless this is the last line. After that loop the whole file sits in one place, with `\n` between the lines. `s/\n/ /g` then turns every newline into a space, so one long line comes out.
+
+@ 3000-7
+title: Exit code when a host is unreachable
+topic: 2b
+marks: 5
+answer: B
+commands: ping $?
+
+A system administrator writes the following shell script to test whether a remote host is reachable before initiating a backup process
+```
+ping -c 1 192.0.2.1 > /dev/null
+echo $?
+```
+The command sends **1 ICMP packet** to the host **192.0.2.1**
+
+All output is redirected to **/dev/null**
+
+The script then prints the **exit status** of the previous command using **$?**
+
+If the host is **unreachable**, what will be the output of the script?
+
+A) 0
+B) 1
+C) 2
+D) depends
+
+> `$?` is the exit status of the last command. `ping` returns 0 when a reply came back and 1 when none did. It uses 2 for other problems, such as a host name that does not exist. No reply here, so 1.
+
+@ 3000-8
+title: Count votes ignoring case
+topic: 9b
+marks: 5
+answer: C
+commands: awk
+like: 3001-7
+
+A polling system records votes using single-letter category codes.
+
+However, some users enter their votes in **uppercase** while others use **lowercase**.
+
+To count votes for category **'a'** in a **case-insensitive** manner, the analyst runs the following **awk** script
+```
+awk '{count[tolower($1)]++} END{print count["a"]}'
+```
+**Input**
+```
+a
+b
+a
+c
+b
+A
+```
+What is the output produced by the above script?
+
+A) 1
+B) 2
+C) 3
+D) 6
+
+> `tolower($1)` turns `A` into `a` before it is used as the name of a counter, so capital and small votes land in the same box. There are two `a` lines and one `A` line, so the counter ends at 3.
+
+@ 3000-9
+title: Trim a log file to 500 lines
+topic: 6c
+marks: 5
+answer: D
+commands: wc tail if
+
+A system administrator creates the following script named cleanup.sh to prevent the application log file from growing too large:
+```
+#!/bin/bash
+LOG=/var/log/app.log
+MAX=1000
+lines=$(wc -l < "$LOG")
+if [ "$lines" -gt "$MAX" ]
+then
+    tail -n 500 "$LOG" > tmp && mv tmp "$LOG"
+fi
+```
+If the file **app.log** initially contains **1800 lines**, how many lines will remain after executing the script?
+
+A) 1000
+B) 1300
+C) 1800
+D) 500
+
+> 1800 is greater than 1000, so the `if` part runs. `tail -n 500` keeps the last 500 lines in `tmp`, and `mv` puts `tmp` in place of the log. `MAX=1000` only decides whether to trim. It does not say how much is kept.
+
+@ 3000-10
+title: Loop over *.txt when no file exists
+topic: 6c
+marks: 5
+answer: C
+commands: for
+like: 3090-352
+
+A developer writes the following Bash script to process all .txt files present in the current working directory:
+```
+for f in *.txt
+do
+  echo "$f"
+done
+```
+The script is executed in a directory that currently contains no **.txt** files.
+
+What is the output produced after running the above script?
+
+A) nothing
+B) error
+C) *.txt
+D) null
+
+> When a wildcard matches no file, Bash leaves the pattern as it is. So the loop runs once with the text `*.txt` itself, and prints it. If you want no rounds at all in this case, switch on `shopt -s nullglob` before the loop.
+
+@ 3000-11
+title: Lines printed by xargs -n 3
+topic: 3b
+marks: 5
+answer: 4
+commands: seq head xargs
+like: 3001-9
+
+When the following shell command is executed:
+```
+seq 1 100 | head -n 10 | xargs -n 3 echo
+```
+How many lines are printed?
+
+> `head` lets the first 10 numbers through. `xargs -n 3` gives them to `echo` three at a time, and each `echo` prints one line: 3 + 3 + 3 + 1. The last group is smaller but still gets its own line, so 4.
+
+@ 3000-12
+title: Exit status of ((5-5))
+topic: 7a
+marks: 5
+answer: 1
+commands: (()) $?
+like: 3132-41
+
+What is the output after executing the shell script
+```
+((5-5))
+echo $?
+```
+
+> `(( ))` turns a number into success or failure. A result of 0 counts as false and gives exit status 1. Any other result counts as true and gives 0. Here 5-5 is 0, so `$?` is 1. It feels backwards at first, so say it aloud once: zero is false, and false is status 1.
+
+@ 3000-13
+title: sed script that cleans and removes duplicates
+topic: 8b
+marks: 5
+answer: 3
+commands: sed
+like: 3090-355
+
+A data engineer is given a file **file.txt** containing product names collected from multiple sources.
+
+The file may contain:
+
+- Comment lines starting with #
+- Blank lines
+- Extra spaces
+- Repeated **consecutive duplicate entries**
+
+the contents of the **file.txt** are:
+```
+# comment
+apple
+apple
+
+banana
+banana
+Banana
+```
+To clean this data, the engineer runs the **sed** script named **s1_10.sed:**
+```
+/^#/d
+/^$/d
+s/[[:space:]]\+/ /g
+s/^[[:space:]]*//
+s/[[:space:]]*$//
+$!N
+/^\(.*\)\n\1$/!P
+D
+```
+The above script is run using the command
+```
+sed -n -f s1_10.sed file.txt
+```
+How many lines are printed after executing the above script?
+
+> The first two lines throw away the comment and the blank line. Then `$!N` puts the next line beside the current one, and the test `^\(.*\)\n\1$` asks whether the two are the same. `!P` prints the first only when they differ. What comes out is apple, banana and Banana, so 3. The last one counts as different because of its capital B.
+
+@ 3000-14
+title: Commits after no fast-forward merges
+topic: 10a
+marks: 5
+answer: 21
+commands: git
+like: 3001-15
+
+A repository has:
+
+- 1 initial commit
+- Each developer creates 3 commits independently on separate branches
+- There are 5 developers
+- All branches are merged using no fast-forward merge
+
+How many total commits will exist after all merges?
+
+> Count three kinds: 1 first commit, 5 developers with 3 commits each, which is 15, and one merge commit for each branch, which is 5. 1 + 15 + 5 = 21. "No fast-forward" is the important phrase: it forces Git to make a merge commit every time.
+
+@ 3000-15
+title: Variable changed inside a piped loop
+topic: 7a
+marks: 5
+answer: B C
+commands: while read
+
+After executing the following shell script
+```
+cat file | while read line
+do
+    total=$((total+1))
+done
+echo $total
+```
+Which of the following statements are true?
+
+A) total becomes the number of lines
+B) total prints empty or 0
+C) loop runs in a subshell
+D) Works the same as `< file`
+
+> A loop behind a pipe runs in a subshell, which is a copy of your shell. `total` is counted in the copy, and the copy disappears when the loop ends, so the last `echo` finds nothing. Written as `while read line; do ... done < file` there is no pipe and no subshell, and the count survives. That is why D is wrong.
+
+@ 3000-16
+title: Quoted and unquoted wildcard
+topic: 5a
+marks: 5
+answer: A C
+commands: echo
+
+Consider the directory that contains the files:
+```
+a.txt b.txt c.c
+```
+Which statements are true after executing the following script
+```
+files="*.txt"
+echo $files
+echo "$files"
+```
+
+A) First prints a.txt b.txt
+B) First prints *.txt
+C) Second prints *.txt
+D) Second prints a.txt b.txt
+
+> The variable holds the five characters `*.txt`. Without quotes the shell expands the wildcard after putting the value in, so the first `echo` prints `a.txt b.txt`. Inside double quotes the variable is still replaced but the wildcard is not expanded, so the second prints `*.txt`.
+
+@ 3000-17
+title: Whole line made of a repeated part
+topic: 4a
+marks: 5
+answer: A C
+commands: grep
+
+A security analyst is scanning log entries to detect strings where a **substring is immediately repeated** (e.g., patterns like **abab = ab + ab**).
+
+To filter such entries, the analyst runs the following command:
+```
+printf "abab\nabba\nabcabc\n" | grep -E '^(.+)\1$'
+```
+Which of the following lines match and appear in the output?
+
+A) abab
+B) abba
+C) abcabc
+D) none
+
+> `(.+)` remembers a part and `\1` wants the same part again, with `^` and `$` allowing nothing else on the line. So the whole line must be one piece written twice. `abab` is ab+ab and `abcabc` is abc+abc. `abba` is ab+ba, and those halves are not the same.
+
+@ 3000-18
+title: NR and FNR with two files
+topic: 9a
+marks: 5
+answer: A C E F
+commands: awk
+
+Consider the files **f1** and **f2** with their content
+
+File **f1** with content:
+```
+A
+B
+```
+File **f2** with content:
+```
+C
+D
+```
+If the following awk command is executed
+```
+awk '{print NR, FNR}' f1 f2
+```
+Select all correct statements
+
+A) Total output lines = 4
+B) Total output lines = 5
+C) First line of f2 prints 3 1
+D) First line of f2 prints 3 3
+E) NR continues counting across files
+F) FNR resets for each file
+
+> `NR` counts every line read so far and never goes back. `FNR` starts again at 1 for each file. The output is `1 1`, `2 2`, `3 1`, `4 2`: four lines, and the first line of f2 gives `3 1`. This difference is what makes the well-known test `FNR==NR` true only for the first file.
+
+@ 3000-19
+title: Commands that create a branch
+topic: 10a
+marks: 5
+answer: A B D
+commands: git
+like: 3132-38
+
+Which commands can create a new branch reference?
+
+A) git branch new
+B) git checkout -b new
+C) git reset --hard HEAD~1
+D) git switch -c new
+E) git clone
+
+> `git branch new` makes a branch and stays where you are. `git checkout -b new` and `git switch -c new` make it and move to it. `git reset --hard HEAD~1` moves the branch you are on one commit back, and `git clone` copies a repository.
+
+@@ 3000-s1
+
+Consider the following data to answer the given subquestions.
+
+The **employees.txt** file contains the following data:
+```
+101,Alice,HR,5000
+102,Bob,IT,7000
+103,Carol,IT,6500
+104,David,HR,5500
+105,Eve,Sales,6000
+```
+The **attendance.txt** file contains the following data:
+```
+101,22
+102,18
+103,25
+104,10
+105,30
+```
+And the script **report.awk** is:
+```
+BEGIN {
+    FS=","
+    OFS=","
+    minDays = 20
+}
+FNR==NR {
+    days[$1] = $2
+    next
+}
+{
+    id   = $1
+    name = $2
+    dept = $3
+    sal  = $4 + 0
+
+    totalEmp++
+    totalSalary += sal
+    deptCount[dept]++
+    deptSalary[dept] += sal
+
+    if (days[id] >= minDays) {
+        present++
+        bonus = sal * 0.10
+        bonusTotal += bonus
+        eligible[name] = bonus
+    }
+    else {
+        absent++
+    }
+}
+END {
+    print "Total Employees:", totalEmp
+    print "Present Eligible:", present
+    print "Absent:", absent
+    print "Average Salary:", int(totalSalary/totalEmp)
+    print "Department Summary:"
+    for (d in deptCount)
+        print d, deptCount[d], deptSalary[d]
+    print "Bonus List:"
+    for (e in eligible)
+        print e, int(eligible[e])
+}
+```
+Run the script report.awk as:
+```
+awk -f report.awk attendance.txt employees.txt
+```
+
+@ 3000-20
+title: report.awk: who gets a bonus
+topic: 9b
+marks: 5
+answer: 3
+commands: awk
+like: 3001-21 3001-20
+with: 3000-s1
+
+How many employees receive bonuses?
+
+> A bonus is given when the attendance is at least `minDays`, which is 20. Alice has 22, Carol 25 and Eve 30, so three people pass. Bob with 18 and David with 10 do not. The attendance file is read first and stored in `days`, which is how the script knows these numbers later.
+
+@ 3000-21
+title: report.awk: value of absent
+topic: 9b
+marks: 5
+answer: 2
+commands: awk
+like: 3001-21 3001-20
+with: 3000-s1
+
+The Value of the **absent** variable is?
+
+> `absent` goes up in the `else` part, for everyone with fewer than 20 days. That is Bob (18) and David (10), so 2. A quick check: 3 present and 2 absent make the 5 employees.
+
+@ 3001-2
+title: Unique departments
+topic: 3b
+marks: 5
+answer: 3
+commands: cut sort uniq
+like: 3000-3
+
+You are given a file emp.txt with the following contents
+```
+101:Arjun:HR:55000
+102:Bhavya:IT:62000
+103:Chaitra:IT:62000
+104:Deepak:HR:55000
+105:Esha:Finance:70000
+106:Farhan:IT:62000
+```
+You execute the following command
+```
+cut -d':' -f3 emp.txt | sort | uniq
+```
+How many lines will be printed as output?
+
+> `cut` takes the third field, the department: HR, IT, IT, HR, Finance, IT. Sorting puts equal names next to each other and `uniq` keeps one of each. Finance, HR and IT are left, so 3 lines.
+
+@ 3001-3
+title: Sum of NR
+topic: 9b
+marks: 5
+answer: 6
+commands: awk tr
+like: 3001-7 3168-307
+
+What will be the output of the following command?
+```
+echo {x,y,z} | tr ' ' '\n' | awk '{s+=NR} END{print s}'
+```
+
+> The braces become `x y z`, and `tr` puts each on its own line, so awk reads three lines. It adds the line number each time, not the text: 1 + 2 + 3 = 6.
+
+@ 3001-4
+title: Loop that stops at EOF
+topic: 6c
+marks: 5
+answer: 3
+commands: while read
+like: 3244-293 3245-394
+
+What is the output after executing the following shell script?
+```
+printf "1\n2\n3\nEOF\n4\n" > f
+while read line
+do
+    [ "$line" = EOF ] && break
+    echo "$line"
+done < f | wc -l
+```
+
+> The loop prints 1, 2 and 3. Then it reads the line `EOF`, the test is true, and `break` leaves the loop before the `echo`. The 4 is never read. `wc -l` counts the printed lines: 3.
+
+@ 3001-5
+title: diff exit status for same input
+topic: 3a
+marks: 5
+answer: 0
+commands: diff $?
+like: 3132-35
+
+What is the output after executing the following shell script?
+```
+diff  <(echo hello)  <(echo hello)
+echo $?
+```
+
+> `<(command)` lets a program read a command's output as if it were a file. Both sides say hello, so `diff` finds no difference, prints nothing and returns 0. With different texts it would have shown them and returned 1.
+
+@ 3001-6
+title: Count files with find
+topic: 6a
+marks: 5
+answer: 5
+commands: find
+like: 2956-14
+
+A developer runs the following shell commands to create a directory structure and count the number of **files** present:
+```
+mkdir test && cd test
+touch a b c
+mkdir dir
+touch dir/x dir/y
+find . -type f | wc -l
+```
+Counts number of files found.
+
+> `-type f` lists regular files only, and `find` also looks inside subdirectories. The files are a, b, c, dir/x and dir/y, so 5. `dir` itself is a directory and is not counted.
+
+@ 3001-7
+title: Sum by category
+topic: 9b
+marks: 5
+answer: 30
+commands: awk
+like: 3001-3 3000-8
+
+A data analyst is processing a file that contains product categories and sales values:
+```
+A 10
+A 20
+B 5
+```
+They run the following awk script:
+```
+awk '{s[$1]+=$2} END{print s["A"]}'
+```
+What is the output produced by the above command?
+
+> `s[$1]+=$2` keeps a separate total for each category. For A that is 10 + 20 = 30. B has its own total of 5, but the script prints only `s["A"]`.
+
+@ 3001-8
+title: Total Git objects
+topic: 10a
+marks: 5
+answer: 22
+commands: git
+like: 2956-7
+
+A commit tree has
+
+- 10 blobs
+- 4 tree objects
+- 6 commits
+- 2 annotated tags
+
+Total number of Git objects stored = ?
+
+> Git stores four kinds of object: blobs for file contents, trees for directories, commits, and annotated tags. All four are in the list, so add them: 10 + 4 + 6 + 2 = 22. A lightweight tag would not count, because it is only a name that points to a commit.
+
+@ 3001-9
+title: xargs -L with -I
+topic: 3b
+marks: 5
+answer: C
+commands: xargs
+like: 3000-11
+
+When the following shell command is executed
+```
+echo "1 2 3 4" | xargs -L 2 -I {} echo {}
+```
+How many lines get printed?
+
+A) 2
+B) 4
+C) 1
+D) Error
+
+> `-I {}` takes one whole input line at a time and puts it where `{}` stands. It does not work together with `-L`, and the later option wins. There is only one line of input, `1 2 3 4`, so `echo` runs once and one line is printed.
+
+@ 3001-10
+title: Saving and restoring stdout
+topic: 3a
+marks: 5
+answer: B
+commands: exec
+
+After executing the following shell script
+```
+exec 3>&1
+exec 1>file.txt
+echo -n "Hello "
+exec 1>&3
+echo -n "World "
+cat file.txt
+```
+What is printed on the terminal?
+
+A) Hello World
+B) World Hello
+C) Hello
+D) World
+
+> Follow where output 1 points. Line 1 saves the terminal as number 3. Line 2 sends output to the file, so "Hello " goes there and not to the screen. Line 4 brings the terminal back, so "World " appears first. Then `cat` shows the file with "Hello ". On the screen: World Hello.
+
+@ 3001-11
+title: sed one-liner like uniq
+topic: 8b
+marks: 5
+answer: B
+commands: sed
+like: 3000-6 3090-355
+
+Consider the following script
+```
+sed '$!N; /^\(.*\)\n\1$/!P; D'
+```
+What is the purpose of the above script?
+
+A) Delete all duplicates
+B) Remove adjacent duplicate lines
+C) Sort lines
+D) Remove blank lines
+
+> sed always holds two lines here: `$!N` adds the next one, the pattern asks whether both are the same, and `!P` prints the first only when they are not. `D` drops the first and carries on with the second. So repeats that stand next to each other become one, exactly as `uniq` does. Repeats further apart stay.
+
+@ 3001-12
+title: Lines left after clean.sed
+topic: 8b
+marks: 5
+answer: D
+commands: sed
+
+A research team collected responses stored in a file called `survey.txt`
+
+The file contains the following entries:
+```
+1  #Student Feedback
+2
+3     Good
+4  Average
+5  Poor
+6  Poor
+7
+8  Excellent
+9  Excellent
+10 #End
+11 Average
+```
+They apply the following sed script named `clean.sed`:
+```
+/^$/d
+/^#/d
+s/^ *//
+s/ *$//
+s/  */ /g
+s/.*/<&>/
+$!N
+/^\(.*\)\n\1$/d
+P
+D
+```
+The command executed is:
+```
+sed -n -f clean.sed survey.txt
+```
+How many lines are there in the final output?
+
+A) 7
+B) 6
+C) 4
+D) 5
+
+> The idea the examiners had in mind: the comments and blank lines are deleted, the spaces are trimmed, and lines that repeat right after each other are reduced. By that reading the answer key says 5.
+! Run with real GNU sed, this script prints 7 lines. The first line of a pair already has brackets, `<Poor>`, while the next is still plain `Poor`, so the two never look equal and nothing is removed. The official answer is still 5.
+
+@ 3001-13
+title: grep with && and ||
+topic: 3a
+marks: 5
+answer: B
+commands: grep && ||
+
+A DevOps engineer wants to check whether the keyword foo appears in a log file named file.txt before triggering an alert. They use the following Bash command:
+```
+grep foo file.txt > /dev/null && echo YES || echo NO
+```
+When does YES print?
+
+A) when file exists
+B) when foo found
+C) always
+D) never
+
+> `&&` runs the next command only after success, and `grep` succeeds only when it finds a match. So YES needs `foo` to be in the file. If the file exists but has no `foo`, or if it does not exist at all, `grep` fails and `||` prints NO.
+
+@ 3001-14
+title: How many commands make runs
+topic: 6b
+marks: 5
+answer: B
+commands: make
+like: 3091-382
+
+A developer creates the following Makefile in an empty project directory:
+```
+Makefile:
+all: a
+
+a: b
+	touch a
+
+b:
+	touch b
+```
+They now run the command for the first time:
+```
+make all
+```
+How many **shell commands** will be executed by make?
+
+A) 1
+B) 2
+C) 3
+D) 0
+
+> make works backwards from the goal. `all` needs `a`, `a` needs `b`, and neither file exists yet. So it runs `touch b` first and then `touch a`. `all` has no command of its own, so 2 in total.
+
+@ 3001-15
+title: Push without pulling first
+topic: 10a
+marks: 5
+answer: C
+commands: git
+like: 3000-14
+
+If two developers clone the same remote repository and independently create commits on the same file and push without pulling, what will happen?
+
+A) Last push overwrites previous
+B) Remote automatically merges
+C) Push rejected for non-fast-forward
+D) Both commits are appended linearly
+
+> The first push goes through. The second developer does not have that new commit, so accepting the push would lose it, and Git refuses with "non-fast-forward". The fix is `git pull`, solve any conflict, then push again. The remote never merges by itself.
+
+@ 3001-16
+title: s/[0-9]*/N/ matches empty text
+topic: 8b
+marks: 5
+answer: A C
+commands: sed
+
+After executing the following script
+```
+echo "abc123xyz456" | sed 's/[0-9]*/N/'
+```
+Which of the given options are TRUE?
+
+A) Output contains one N
+B) Output contains two N
+C) Output starts with N
+D) Infinite loop
+
+> `*` means zero or more, so `[0-9]*` is happy with nothing at all. At the very start of the line there are no digits, and that empty match is taken. The output is `Nabc123xyz456`: one N, at the beginning. To replace the first number you would write `[0-9][0-9]*`.
+
+@ 3001-17
+title: dig +short
+topic: 2b
+marks: 5
+answer: A C D
+commands: dig
+
+A system administrator is troubleshooting DNS resolution delay on a Linux server. To quickly check the resolved IP address of a domain without unnecessary verbose output, the admin runs the following command
+```
+dig +short example.com
+```
+Which of the following statements are TRUE about the command?
+
+A) Shows only IPs
+B) Shows full DNS trace
+C) Suppresses headers
+D) Faster output
+
+> `+short` leaves only the answer, which is the IP address, and hides the headers and the rest of the report. That is quicker to read and to use in a script. To follow the question from the root servers down, the option is `+trace`.
+
+@ 3001-18
+title: Meaning of */30 8-10
+topic: 8a
+marks: 5
+answer: A B C
+commands: crontab
+like: 3000-2 3046-17
+
+A system administrator adds the following entry in the crontab to automate report generation:
+```
+*/30 8-10 * * * /bin/bash report.sh >> log 2>&1
+```
+Which of the following statements are TRUE?
+
+Note: the following is the Cron format
+```
+┌────────── minute (0–59)
+│ ┌──────── hour (0–23)
+│ │ ┌────── day of month (1–31)
+│ │ │ ┌──── month (1–12 or *)
+│ │ │ │ ┌── day of week (0–7) (0 or 7 = Sunday)
+* * * * *  command or script to execute
+```
+
+A) Runs 6 times daily
+B) Standard error is redirected
+C) Executes only in the morning hours
+D) Log file is overwritten
+
+> `*/30` means minute 0 and minute 30, in the hours 8, 9 and 10. That is 6 runs, the last at 10:30, all in the morning. `2>&1` sends errors to the same place as the output. `>>` adds to the log, so nothing is overwritten and D is wrong.
+
+@ 3001-19
+title: The > mistake inside [ ]
+topic: 6c
+marks: 5
+answer: A C
+commands: [ ]
+
+A DevOps engineer writes the following shell script to check whether a string variable is lexicographically greater than the value "b" before proceeding with a deployment step:
+```
+x="abc"
+if [ $x > b ]
+then
+    echo YES
+else
+    echo NO
+fi
+```
+The script is executed in a Linux environment.
+
+What is the result of executing the above script?
+
+A) YES
+B) NO
+C) creates a file named b
+D) syntax error
+
+> Inside single brackets `>` is not a comparison. The shell takes it as "send output to a file", so it makes an empty file called `b`. What is left is `[ abc ]`, and a text that is not empty is true, so YES is printed. To compare text use `[[ $x > b ]]`.
+
+@@ 3001-s1
+
+Consider the following data to answer the given sub-questions.
+
+The **employees.txt** file contains the following data:
+```
+101,Alice,HR,5000
+102,Bob,IT,7000
+103,Carol,IT,6500
+104,David,HR,5500
+105,Eve,Sales,6000
+```
+The **attendance.txt** file contains the following data:
+```
+101,22
+102,18
+103,25
+104,10
+105,30
+```
+And the script **report.awk** is:
+```
+BEGIN {
+    FS=","
+    OFS=","
+    minDays = 20
+}
+FNR==NR {
+    days[$1] = $2
+    next
+}
+{
+    id   = $1
+    name = $2
+    dept = $3
+    sal  = $4 + 0
+    totalEmp++
+    totalSalary += sal
+    deptCount[dept]++
+    deptSalary[dept] += sal
+    if (days[id] >= minDays) {
+        present++
+        bonus = sal * 0.10
+        bonusTotal += bonus
+        eligible[name] = bonus
+    }
+    else {
+        absent++
+    }
+}
+
+END {
+    print "Total Employees:", totalEmp
+    print "Present Eligible:", present
+    print "Absent:", absent
+    print "Average Salary:", int(totalSalary/totalEmp)
+    print "Department Summary:"
+    for (d in deptCount)
+        print d, deptCount[d], deptSalary[d]
+    print "Bonus List:"
+    for (e in eligible)
+        print e, int(eligible[e])
+}
+```
+Run the script report.awk as:
+```
+awk -f report.awk attendance.txt employees.txt
+```
+
+@ 3001-20
+title: report.awk: missing employee ID
+topic: 9b
+marks: 5
+answer: B
+commands: awk
+like: 3000-21 3000-20
+with: 3001-s1
+
+If an employee ID is missing in the attendance file, what happens?
+
+A) Script crashes
+B) days[id] becomes 0
+C) Treated as present
+D) Skipped
+
+> In awk, an array element that was never set is empty, and as a number it counts as 0. So `days[id]` is 0 for that person, which is less than 20, and they go into `absent`. Nothing crashes and no message appears, which is why mistakes of this kind are easy to miss.
+
+@ 3001-21
+title: report.awk: value of present
+topic: 9b
+marks: 5
+answer: 3
+commands: awk
+like: 3000-21 3000-20
+with: 3001-s1
+
+The Value of the present variable is?
+
+> `present` goes up when the days are 20 or more. Alice has 22, Carol 25 and Eve 30, so 3.

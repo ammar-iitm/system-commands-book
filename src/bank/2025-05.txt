@@ -1,0 +1,921 @@
+# May 2025
+
+@ 3090-338
+title: Escaped $ inside command substitution
+topic: 5a
+marks: 5
+answer: B
+commands: echo $()
+
+**What will be the output of the following command?**
+```
+echo $(echo "\$((2+2))")
+```
+
+A: 4
+B: $((2+2))
+C: ((2+2))
+D: $4
+
+> The backslash tells the inner `echo` that `$` is an ordinary character, so it prints the text `$((2+2))`. The outer `echo` receives that text as a finished result. Bash does not go through a result a second time to do the sum, so the text appears as it is.
+
+@ 3090-339
+title: Get the file name from a path
+topic: 5b
+marks: 5
+answer: E
+commands: basename cut awk
+
+**Which of the following commands will correctly extract the filename from a path stored in a variable** `file="/home/user/data.txt"`?
+
+A: basename $file
+B: echo ${file##*/}
+C: rev <<< $file | cut -d'/' -f1 | rev
+D: echo $file | awk -F'/' '{print $NF}'
+E) All of these
+
+> Four roads to `data.txt`. `basename` is made for this. `${file##*/}` cuts everything up to the last slash. The `rev` trick turns the text around, takes the first piece and turns it back. In awk with `/` as separator, `$NF` is the last field. Since all four work, the answer is E.
+
+@ 3090-340
+title: find with -exec grep -q and -print
+topic: 6a
+marks: 5
+answer: A
+commands: find grep
+like: 3047-5 3132-29
+
+**Consider the command:**
+```
+find . -type f -name "*.log" -exec grep -q "FAILED" {} \; -print
+```
+**What does it do?**
+
+A) Finds .log files containing the word "FAILED"
+B) Prints all .log filenames regardless of content
+C) Finds .log files that do not contain "FAILED"
+D) Causes a syntax error
+
+> `find` checks its conditions from left to right and stops at the first one that fails. `-exec grep -q` counts as a condition: it is true only when the word is found. So `-print` is reached only for `.log` files that contain FAILED. `-q` keeps `grep` itself quiet.
+
+@ 3090-341
+title: Troubleshoot a web server, step by step
+topic: 2b
+marks: 5
+answer: A
+commands: ping ip dig netstat ufw
+like: 3091-377
+
+**You are a system administrator managing a Linux server (Ubuntu 22.04) that hosts a web application. Users have recently reported that the web application is intermittently inaccessible. You need to troubleshoot the issue.**
+
+**Upon logging into the server, you are given the following tasks:**
+
+1. Check if the system has an active internet connection.
+2. Identify the IP address assigned to the system's main network interface.
+3. Check if the server is able to resolve DNS names.
+4. Verify if the web application (running on port 8080) is actively listening.
+5. Check if any firewall is blocking incoming traffic on port 8080.
+
+**Which of the following commands (or sequence of commands) should you use to troubleshoot the issues described above?**
+
+A: ping -c 4 google.com
+ip a
+dig google.com
+netstat -tuln | grep 8080
+ufw status
+B: curl google.com
+ifconfig -a
+nslookup google.com
+lsof -i :8080
+iptables -L
+C: traceroute google.com
+nmcli dev show
+host google.com
+ss -ltnp | grep 8080
+firewall-cmd --list-all
+D: ping -c 4 8.8.8.8
+hostname -I
+whois google.com
+netstat -an | grep 80
+iptables-save
+
+> Match each task with a command: internet with `ping`, address with `ip a`, names with `dig`, a listening port with `netstat -tuln`, and the firewall with `ufw status`. The system is Ubuntu, whose standard firewall tool is `ufw`. `firewall-cmd` in C belongs to Fedora and Red Hat. D looks for port 80 instead of 8080, and `whois` tells you who owns a name, not whether it resolves.
+
+@ 3090-342
+title: Match a situation with the right editor
+topic: 2a
+marks: 5
+answer: D
+commands: ed nano vi vim emacs
+like: 3091-378
+
+**Match the scenario in Column A with the most appropriate editor from Column B:**
+
+| Column A – Scenario | Column B – Editor |
+|---|---|
+| 1. Minimal shell environment with no full-screen editor | A. Ed |
+| 2. Power-user working on multi-buffer editing with custom scripting | B. nano |
+| 3. Quick edit to a config file via SSH with minimal UI | C. vi |
+| 4. Beginner writing a README file with basic navigation help | D. emacs |
+| 5. Writing a Lisp-based automation plugin for editing workflows | E. vim |
+
+A: 1-A , 2-E, 3-B, 4-D, 5-C
+B: 1-B , 2-C, 3-A, 4-E, 5-D
+C: 1-C , 2-A, 3-E, 4-B, 5-D
+D: 1-A , 2-E, 3-C, 4-B, 5-D
+
+> Begin with the sure ones. emacs is built on Lisp, so 5-D. nano shows its keys at the bottom of the screen, which suits a beginner, so 4-B. `ed` works line by line without a full screen, so 1-A. That already leaves only option D. vim has its own scripting (2-E), and `vi` is found on almost every server (3-C).
+
+@ 3090-343
+title: What goes into failures.txt
+topic: 3a
+marks: 5
+answer: B
+commands: grep wc
+
+**To analyze system logs, you used the following command:**
+```
+grep "Failed password" /var/log/auth.log | wc -l > failures.txt
+```
+**What will the file failures.txt contain?**
+
+A) The lines containing "Failed password"
+B) The total count of failed attempts
+C) An error message
+D) Nothing; output goes to screen
+
+> `grep` finds the lines and `wc -l` turns them into one number. The `>` belongs to `wc`, the last command, so only that number reaches the file. The lines themselves are not kept anywhere, and the screen stays empty.
+
+@ 3090-344
+title: Find mismatched HTML tags
+topic: 4a
+marks: 5
+answer: B
+commands: grep
+
+**You want to detect lines in markup.txt where an opening and closing HTML-like tag do not match (e.g., `<div>text</span>`).**
+
+**Which command correctly finds such mismatches using backreferences and negative lookahead?**
+
+A: grep -P '<(\w+)>.*?</\1>' markup.txt
+B: grep -P '<(\w+)>.*?</(?!\1)\w+>' markup.txt
+C: grep -P '<(\w+)>.*?</\w+>' markup.txt
+D: grep -E '<(\w+)>.*?</\1>' markup.txt
+
+> `(\w+)` remembers the opening tag. `(?!\1)` is the negative lookahead: at this place, the same word must not follow. So B finds closing tags that are different. A and D look for tags that do match, and C accepts any closing tag. Lookahead works only with `grep -P`.
+
+@ 3090-345
+title: tar with --exclude
+topic: 6b
+marks: 5
+answer: A
+commands: tar
+like: 3090-357 3046-21
+
+**What does the following command do?**
+```
+tar -czf archive.tgz --exclude='*.log' /home/user
+```
+
+A) Creates a .tgz archive of /home/user excluding files with .log extension
+B) Compresses only .log files in /home/user
+C) Extracts archive.tgz ignoring .log files
+D) Lists .log files before archiving
+
+> `-c` creates, `-z` compresses with gzip and `-f` gives the name. `--exclude='*.log'` leaves out every name ending in `.log`. The quotes keep the shell from expanding the star before `tar` sees it. Extracting would need `-x` and listing would need `-t`.
+
+@ 3090-346
+title: while loop with a flag
+topic: 6c
+marks: 5
+answer: B
+commands: while
+
+**You have the following script:**
+```
+#!/bin/bash
+flag=true
+count=0
+
+while $flag; do
+   ((count++))
+   if [[ $count -eq 3 ]]; then
+      flag=false
+   fi
+done
+
+echo "Count is $count"
+```
+**What is the output?**
+
+A) Count is 2
+B) Count is 3
+C) Count is 4
+D) Syntax error due to invalid Boolean comparison
+
+> `while $flag` runs the command whose name is in the variable: `true` succeeds and `false` fails. The count goes 1, 2, 3. At 3 the flag becomes `false`, and the next check ends the loop. The loop does not count once more after that, so it is 3.
+
+@ 3090-347
+title: Join lines ending with a backslash
+topic: 8b
+marks: 5
+answer: B
+commands: sed
+
+**What does this command do?**
+```
+sed ':a; /\\$/N; s/\\\n//; ta' file.txt
+```
+
+A) Deletes all newlines
+B) Joins lines ending with \ with the next line
+C) Replaces all \n with a space
+D) Removes all backslashes
+
+> `/\\$/` picks a line that ends with a backslash, and `N` adds the next line to it. Then `s/\\\n//` removes the backslash together with the newline, so the two become one. `ta` jumps back to try again if something was replaced, for the case that the next line also ends with a backslash. Other lines are not touched.
+
+@ 3090-348
+title: Student with the best average
+topic: 9b
+marks: 5
+answer: C
+commands: awk sort head
+like: 3001-3
+
+**Given a file scores.txt with contents:**
+```
+John 80 90 70
+Mary 85 75 95
+Alex 60 70 65
+```
+**What will the following command print?**
+```
+awk '
+{
+   sum=0;
+   for(i=2; i<=NF; i++)
+      sum+=$i;
+   print $1, sum/(NF-1)
+}' scores.txt | sort -k2 -nr | head -1
+```
+
+A: Alex 65
+B: John 80
+C: Mary 85
+D: Mary 85.0
+
+> For each person it adds fields 2 to the end and divides by how many marks there are. John 240/3 = 80, Mary 255/3 = 85, Alex 195/3 = 65. The sort puts the largest first and `head -1` keeps it. awk prints a whole number without `.0`, so C and not D.
+
+@ 3090-349
+title: Stop a package from updating
+topic: 3c
+marks: 5
+answer: A C
+commands: apt-mark apt
+
+**Which of the following commands can be used to prevent a package from being automatically updated via apt?**
+
+A: apt-mark hold package-name
+B: dpkg --lock package-name
+C) Editing /etc/apt/preferences with a Pin-Priority
+D: apt-get freeze package-name
+
+> `apt-mark hold` puts a package on hold until you say `unhold`. The file `/etc/apt/preferences` can pin a package to a version by giving it a priority. The other two look believable, but neither `dpkg --lock` nor `apt-get freeze` exists.
+
+@ 3090-350
+title: Swap two words in four ways
+topic: 8b
+marks: 5
+answer: A B C D
+commands: sed
+like: 2955-15
+
+**In a file phrases.txt, you have several lines with two words separated by space (e.g., "hello world"), and you want to swap the words (i.e., "world hello").**
+
+**Which sed commands will do this using backreferences?**
+
+A: sed -E 's/([a-zA-Z]+) ([a-zA-Z]+)/\2 \1/' phrases.txt
+B: sed 's/\([a-zA-Z]*\) \([a-zA-Z]*\)/\2 \1/' phrases.txt
+C: sed -E 's/(.+) (.+)/\2 \1/' phrases.txt
+D: sed 's/\(.*\) \(.*\)/\2 \1/' phrases.txt
+
+> The idea is the same everywhere: catch both words in groups and write them back as `\2 \1`. With `-E` a group is `( )`. Without it, it is `\( \)`. All four follow the rules of their own kind, and with two words in a line all four do the job.
+
+@ 3090-351
+title: Correct ways to export a variable
+topic: 5a
+marks: 5
+answer: B D
+commands: export
+like: 2955-22
+
+**Which of the following correctly exports a shell variable so that it becomes an environment variable available to child processes?**
+
+A: export VAR; VAR="hello"
+B: VAR="hello"; export VAR
+C: VAR="hello" | export VAR
+D: export VAR="hello"
+
+> You can set the variable and then export it, or do both at once. C uses a pipe, and each side of a pipe runs in its own subshell, so nothing reaches your shell.
+! A works as well in a real Bash: a name marked with `export` stays marked, so a value given afterwards is passed on too. The official answer is B and D.
+
+@ 3090-352
+title: for loop over cat output
+topic: 6c
+marks: 5
+answer: A C D
+commands: for cat
+like: 3000-10
+
+**You have the following script:**
+```
+#!/bin/bash
+for user in $(cat users.txt); do
+   echo "User: $user"
+done
+```
+**If users.txt contains:**
+```
+alice
+bob smith
+carol
+```
+**What will be printed? choose all possible outputs.**
+
+A: User: alice
+B: User: bob smith
+C) `User: bob` and `User: smith` (separate)
+D: User: carol
+
+> The result of `$(cat users.txt)` is cut at every space and every newline. So "bob smith" turns into two rounds of the loop, bob and then smith. To go through a file line by line, write `while read -r user; do ... done < users.txt`.
+
+@ 3090-353
+title: Script on a read-only file system
+topic: 6c
+marks: 5
+answer: B C
+commands: touch
+
+**You have the following script:**
+```
+#!/bin/bash
+file="report.txt"
+[[ -e "$file" ]] && rm "$file"
+echo "Report start" >> "$file"
+
+if ! touch "$file" 2>/dev/null; then
+   echo "Cannot write to file"
+Fi
+```
+**Assuming report.txt is on a read-only file system, what happens?**
+
+A) report.txt is deleted
+B) echo "Report start" fails
+C) "Cannot write to file" is printed
+D) Script terminates silently
+
+> On a read-only file system nothing can be changed. `rm` fails, so the file is still there. Writing with `>>` fails. `touch` fails too, and `!` turns that failure into true, so the message is printed.
+! The paper prints `Fi` with a capital F. In a real script it must be `fi`, otherwise Bash stops with a syntax error.
+
+@ 3090-354
+title: Facts about a 2 AM cron job
+topic: 8a
+marks: 5
+answer: A B D
+commands: crontab
+like: 3132-27 3091-392
+
+**You added the following line to your crontab using crontab -e:**
+```
+0 2 * * * /home/user/backup.sh >> /home/user/backup.log 2>&1
+```
+**Assume backup.sh is executable and working. Which of the following are true?**
+
+A) The job runs every day at 2:00 AM
+B) The output (stdout and stderr) is appended to backup.log
+C) If backup.sh is not executable, the job will still run via cron
+D) The cron job runs with a minimal environment, possibly missing variables like $PATH
+
+> Minute 0 of hour 2 is 2:00 at night. `>>` appends and `2>&1` adds the errors. cron does not start your usual shell setup, so `PATH` is short, and commands that work for you may not be found there. A script without execute permission does not start, so C is wrong.
+
+@ 3090-355
+title: Delete blank and comment lines
+topic: 8b
+marks: 5
+answer: A B C
+commands: sed
+like: 3000-13 3001-11
+
+**Which of the following sed commands can delete all blank lines and comment lines (starting with #) from a file?**
+
+A: sed '/^\s*$/d;/^\s*#/d' file.conf
+B: sed -e '/^\s*#/d' -e '/^\s*$/d' file.conf
+C: sed '/^\s*#\|^\s*$/d' file.conf
+D: sed '!/^#/d:!/^$/d' file.conf
+
+> `^\s*$` is a line with nothing but spaces, and `^\s*#` is a line whose first real character is `#`. A joins the two commands with `;`, B gives them as two `-e` parts, and C puts both patterns into one with `\|`, meaning "or". In D the `!` stands before the address instead of after it, so sed reports a syntax error.
+
+@ 3090-356
+title: Count four digit numbers
+topic: 4a
+marks: 5
+answer: 4
+commands: grep wc
+like: 3091-380
+
+**You run the following command:**
+```
+grep -Eo '\b[0-9]{4}\b' file.txt | wc -l
+```
+**The file contains:**
+```
+Year 1999 was great.
+Then came 2000-2010.
+In 2023, things changed.
+Hello 12345!
+```
+**What is the output?**
+
+> `-o` prints every match on its own line, even when two are in the same line of the file. `\b` is the edge of a word, so the number must have exactly four digits. That gives 1999, 2000, 2010 and 2023, so 4. `12345` has five digits, and no four of them have an edge on both sides.
+
+@ 3090-357
+title: Entries in a tar archive
+topic: 6b
+marks: 5
+answer: 32
+commands: tar
+like: 3091-395 3090-345
+
+**A tar archive contains:**
+
+- **2 top-level directories**
+- **Each contains 3 subdirectories**
+- **Each subdirectory has 4 files**
+
+**What is the total number of entries extracted using tar -xzf archive.tar.gz?**
+
+> tar stores directories as entries too. 2 top directories, 2 × 3 = 6 subdirectories, and 6 × 4 = 24 files. 2 + 6 + 24 = 32. Forgetting the directories is the usual mistake.
+
+@ 3091-376
+title: grep -o with t.*
+topic: 4a
+marks: 5
+answer: C
+commands: echo grep
+
+**What will be the output of the following command?**
+```
+echo -e "one\ntwo\nthree" | grep -o "t.*"
+```
+
+A) two
+B) three
+C) two\nthree (separate line)
+D) two\nthree (as one line)
+
+> `-e` turns `\n` into real newlines, so `grep` receives three lines. `t.*` matches from the first t to the end of a line. "one" has no t. "two" and "three" match completely, and `-o` prints each match on its own line.
+
+@ 3091-377
+title: Check connection to another server
+topic: 2b
+marks: 5
+answer: C
+commands: ping ifconfig dig nmap ssh
+like: 3090-341
+
+**You're a junior DevOps engineer troubleshooting a connection issue between two Linux servers in your internal network:**
+
+- **Server A: 192.168.10.10 (your local machine)**
+- **Server B: 192.168.10.20 (remote host, running a web service on port 80)**
+
+**You need to determine:**
+
+1. Whether Server B is reachable.
+2. If Server B has a valid IP address and network interface.
+3. Whether DNS resolution is working.
+4. Whether the web service port is open on Server B.
+5. Whether you can remotely access Server B via SSH.
+
+**What is the correct sequence of commands to perform this investigation?**
+
+A: dig 192.168.10.20
+ifconfig 192.168.10.20
+ping -c 3 192.168.10.10
+nmap -sU 192.168.10.20
+ssh 192.168.10.10
+B: nmap -sP 192.168.10.0/24
+ip a
+dig -x 192.168.10.20
+telnet 192.168.10.20 80
+scp testfile user@192.168.10.20:~
+C: ping 192.168.10.20
+ifconfig
+dig internalserver.local
+nmap 192.168.10.20 -p 80
+ssh user@192.168.10.20
+D: ping 192.168.10.10
+ip r
+host 192.168.10.20
+nmap -O 192.168.10.20
+ssh-copy-id user@192.168.10.20
+
+> Look at the addresses first. A and D ping `.10`, which is your own machine, so they are out. C goes task by task: `ping` for reachability, `ifconfig` for the interface, `dig` for names, `nmap -p 80` for the port and `ssh` for the login. B comes close but ends with `scp`, which copies a file and is not a login.
+
+@ 3091-378
+title: Match editors with their commands
+topic: 2a
+marks: 5
+answer: D
+commands: vi nano ed emacs
+like: 3090-342
+
+**Match each editor with a characteristic command or feature.**
+
+| Column A – Command/Feature | Column B – Editor |
+|---|---|
+| 1. `:wq` | A. vi |
+| 2. `^K^X` (Ctrl+K, then Ctrl+X) | B. nano |
+| 3. `,s/old/new/` | C. ed |
+| 4. `M-x compile` | D. emacs |
+
+A: 1-A , 2-B, 3-D, 4-C
+B: 1-B , 2-A, 3-C, 4-D
+C: 1-C , 2-B, 3-A, 4-D
+D: 1-A , 2-B, 3-C, 4-D
+
+> `:wq` saves and leaves in vi. Ctrl+K cuts and Ctrl+X exits in nano. In `ed` a comma alone means "all lines", so `,s/old/new/` works on the whole file. `M-x` always means emacs: it is Alt with x, followed by the name of a command.
+
+@ 3091-379
+title: Check if a package file was changed
+topic: 3c
+marks: 5
+answer: C
+commands: dpkg
+
+You suspect a configuration file for the package nginx was modified manually. Which command will verify this without reinstalling or removing the package?
+
+A: dpkg -S /etc/nginx/nginx.conf
+B: apt list –changed
+C: dpkg --verify nginx
+D: apt-cache show nginx
+
+> Every package comes with a list of checksums for its files. `dpkg --verify` works them out again and reports the files that are different now. `dpkg -S` tells you which package a file belongs to, and `apt-cache show` prints the description.
+
+@ 3091-380
+title: Same digit twice in a row
+topic: 4a
+marks: 5
+answer: A
+commands: grep
+like: 3047-8 3090-356
+
+A file numbers.txt contains several lines of numeric strings. You want to find lines where any digit is repeated exactly twice consecutively (like "1123", "4456"). Which command works correctly?
+
+A: grep -P '(\d)\1' numbers.txt
+B: grep -E '(\d)\1' numbers.txt
+C: grep '(\d)\1' numbers.txt
+D: grep -P '\b(\d)\1\b' numbers.txt
+
+> `(\d)` catches one digit and `\1` asks for the same digit right after it. `\d` for "digit" is known only to `grep -P`, so B and C are out. In D, `\b` on both sides means that the whole number must be just those two digits, so `1123` would not be found.
+
+@ 3091-381
+title: Repeated words with gawk
+topic: 9b
+marks: 5
+answer: B
+commands: awk
+
+You're using gawk to identify repeated words in notes.txt. Which gawk statements correctly use backreferences?
+
+A: gawk '{ if ($0 ~ /(\w+)\s+\1/) print }' notes.txt
+B: gawk 'match($0, /([[:alnum:]]+)[[:space:]]+\1/, a) { print }' notes.txt
+C: gawk '{ if ($0 ~ /\\b(\\w+) \\1\\b/) print }' notes.txt
+D: gawk 'match($0, /(\\w+) \\1/, a) { print }' notes.txt
+
+> The answer key chooses B: a word, some space, and then `\1` for the same word again, written with the standard classes `[[:alnum:]]` and `[[:space:]]`. C and D double the backslashes, which makes them ordinary characters.
+! In real life none of these works, because gawk does not support `\1` inside a pattern. B was run on a line with "the the" and did not find it. Use `grep -E '\b(\w+) \1\b'` for this job.
+
+@ 3091-382
+title: make when targets are not files
+topic: 6b
+marks: 5
+answer: B
+commands: make
+like: 3001-14
+
+**What is the correct make behavior when given this Makefile and invoked with make?**
+```
+all: compile link
+compile:
+	gcc -c main.c
+link:
+	gcc main.o -o app
+```
+**Assuming main.c was updated recently and main.o exists, what happens?**
+
+A) Only link target runs
+B) Both compile and link run
+C) Nothing runs since main.o exists
+D) Only compile runs
+
+> make decides by looking for a file with the name of the target. There is no file called `compile` and none called `link`, so both count as not made yet and both run every time. `main.o` makes no difference here, because no rule mentions it as a target.
+
+@ 3091-383
+title: shift 2 in a script
+topic: 7a
+marks: 5
+answer: B
+commands: shift
+like: 3091-394
+
+**Given Script**
+```
+#!/bin/bash
+echo "$1"
+shift 2
+echo "$1"
+```
+**Executed as:**
+```
+./script.sh red green blue yellow
+```
+**What is the output?**
+
+A) red and green
+B) red and blue
+C) green and yellow
+D) red and yellow
+
+> The first `echo` prints argument 1, red. `shift 2` throws away the first two arguments, so blue moves into first place. The second `echo` prints blue.
+
+@ 3091-384
+title: IPs seen more than twice
+topic: 9b
+marks: 5
+answer: A
+commands: awk
+
+**What is the output of the following awk command for the input file log.txt:**
+```
+awk '
+{
+   count[$1]++
+}
+END {
+   for (ip in count)
+      if (count[ip] > 2)
+         print ip, count[ip]
+}' log.txt
+```
+**Where log.txt contains:**
+```
+192.168.0.1 GET
+192.168.0.2 GET
+192.168.0.1 POST
+192.168.0.3 GET
+192.168.0.1 PUT
+192.168.0.2 GET
+```
+
+A) 192.168.0.1 3
+B) 192.168.0.2 2
+C) 192.168.0.3 1
+D) Both 192.168.0.1 3 and 192.168.0.2 2
+
+> Count the first field: `.1` appears 3 times, `.2` appears 2 times and `.3` once. The test is "more than 2", so only `.1` is printed. With `>= 2` the answer would have been D.
+
+@ 3091-385
+title: awk paragraph mode
+topic: 9b
+marks: 5
+answer: A
+commands: awk
+
+**What does this command output?**
+```
+awk '
+BEGIN{
+   RS="";
+   FS="\n"
+}
+{
+   print $1
+}' file.txt
+```
+
+A) First line of each paragraph
+B) All blank lines
+C) Entire file in one line
+D) First field of each line
+
+> An empty `RS` puts awk in paragraph mode: a record is everything up to a blank line. With `FS="\n"` each line of the paragraph is one field. So `$1` is the first line of each paragraph.
+
+@ 3091-386
+title: Print the first 10 lines
+topic: 3b
+marks: 5
+answer: A B C
+commands: sed awk
+like: 2955-20 3169-437
+
+**Which of the following commands will print the first 10 lines of** `file.txt`?
+
+A) sed -n '1,10p' file.txt
+B) sed 11q file.txt
+C) awk 'NR <= 10' file.txt
+D) cat -n 10 file.txt
+
+> `1,10p` with `-n` prints lines 1 to 10, and `NR <= 10` does the same in awk. `cat -n` numbers lines and would take `10` as the name of a file.
+! `sed 11q` prints 11 lines, because `q` leaves only after the current line has been printed. The correct form is `sed 10q`. The official key still counts B as right.
+
+@ 3091-387
+title: Files that do not contain a word
+topic: 4a
+marks: 5
+answer: A C D
+commands: grep find xargs
+
+Below is the man page of `grep`. (Shortened here to the options that matter.)
+```
+-e PATTERNS, --regexp=PATTERNS
+       Use PATTERNS as the patterns.
+
+-v, --invert-match
+       Invert the sense of matching, to select non-matching lines.
+
+-c, --count
+       Suppress normal output; instead print a count of matching
+       lines for each input file.
+
+-L, --files-without-match
+       Suppress normal output; instead print the name of each
+       input file from which no output would normally have been
+       printed.
+
+-l, --files-with-matches
+       Suppress normal output; instead print the name of each
+       input file from which output would normally have been
+       printed.
+
+-o, --only-matching
+       Print only the matched (non-empty) parts of a matching
+       line, with each such part on a separate output line.
+
+-q, --quiet, --silent
+       Quiet; do not write anything to standard output.
+```
+Which of the following commands will print only the name of all .txt files that do not contain the word "error"? Assume the current directory does not have any subdirectories. Assume the filenames are alphanumeric.
+
+A) grep -L "error" *.txt
+B) grep -v "error" *.txt
+C) grep -L "error" -- *.txt
+D) find . -name "*.txt" | xargs grep -L "error"
+
+> The man page answers it: `-L` prints the names of files without a match. Small `-l` is the opposite. `--` only says "no more options after this", so it changes nothing. `-v` works on lines, not files: it prints the lines that do not match. With a long man page, search for the option you need and do not read it from the top.
+
+@ 3091-388
+title: Facts about subshells
+topic: 7a
+marks: 5
+answer: A D
+commands: subshell
+
+Which of the following statements about subshells is/are true?
+
+A) (cd /tmp; ls) runs in a subshell
+B) cd /tmp; ls runs in a subshell
+C) Variables set in a subshell are visible to the parent shell
+D) Commands inside $(...) are executed in a subshell
+
+> Round brackets and `$( )` both start a copy of the shell. What happens in the copy stays there, so after `(cd /tmp; ls)` you are still where you were. Without brackets, `cd /tmp; ls` runs in your own shell and you really do move. A variable set in a subshell is gone when it ends, so C is wrong.
+
+@ 3091-389
+title: Detect a changed config file
+topic: 3b
+marks: 5
+answer: A B D
+commands: sha256sum cmp diff
+
+**A server administrator suspects that a critical configuration file (/etc/ssh/sshd_config) has been tampered with.**
+
+**She has:**
+
+- **The original file backed up as sshd_config.bak**
+- **A stored SHA256 hash of the original file (original_hash.txt)**
+
+**Which of the following commands can help her detect any tampering of the current sshd_config file?**
+
+A: sha256sum /etc/ssh/sshd_config > new_hash.txt && diff new_hash.txt original_hash.txt
+B: cmp /etc/ssh/sshd_config sshd_config.bak
+C: stat /etc/ssh/sshd_config
+D: sha256sum -c original_hash.txt
+E: md5sum /etc/ssh/sshd_config > /dev/null
+
+> You need something to compare with. A makes a new hash and compares it with the old one, D lets `sha256sum` do that check itself, and B compares the file with the backup byte by byte. `stat` shows size and times but no contents, and E throws its result away.
+
+@ 3091-390
+title: Files older than 7 days and over 5MB
+topic: 6a
+marks: 5
+answer: A B C
+commands: find
+
+Which of the following find commands will list all regular files in /var/log modified more than 7 days ago and larger than 5MB?
+
+A: find /var/log -type f -mtime +7 -size +5M
+B: find /var/log -size +5M -mtime +7 -type f
+C: find /var/log -type f -mmin +10080 -size +5M
+D: find /var/log -mtime -7 -size -5M -type f
+
+> In `find`, `+` means more than and `-` means less than. A and B are the same tests in a different order. C counts in minutes: 7 × 24 × 60 = 10080. D has the signs the wrong way round and lists new, small files.
+
+@ 3091-391
+title: Files left after gzip
+topic: 6b
+marks: 5
+answer: 1
+commands: gzip
+like: 3046-2
+
+**Given this sequence:**
+```
+echo "hello world" > file.txt
+gzip file.txt
+ls | grep file | wc -l
+```
+**What is the output? Assume the folder was empty at the start.**
+
+> `gzip` replaces the file: `file.txt` is gone and `file.txt.gz` is there instead. So one name matches. To keep the original as well, use `gzip -k`.
+
+@ 3091-392
+title: Runs per day of */12
+topic: 8a
+marks: 5
+answer: 120
+commands: crontab
+like: 3047-17 2956-24
+
+**Consider the following crontab entry**
+```
+*/12 * * * *
+```
+**How many times will the job run in a day?**
+
+> The `*/12` is in the first place, so it means every 12 minutes, not every 12 hours. In one hour that is minute 0, 12, 24, 36 and 48, which is 5 runs. 5 × 24 = 120.
+
+@ 3091-393
+title: Total number of fields
+topic: 9a
+marks: 5
+answer: 9
+commands: awk paste bc
+like: 3047-19
+
+**Given a file `file.txt` with contents:**
+```
+a a a
+b b
+c c c c
+```
+**What is the output of:**
+```
+awk '{print NF}' file.txt | paste -sd+ - | bc
+```
+
+> awk prints the number of fields in each line: 3, 2, 4. `paste -sd+` writes them on one line with plus signs, `3+2+4`, and `bc` works it out: 9. A handy way to add up a column of numbers.
+
+@ 3091-394
+title: Arguments left after shift
+topic: 7a
+marks: 5
+answer: 2
+commands: set shift $#
+like: 3091-383
+
+**You are given the following Bash script**
+```
+#!/bin/bash
+set -- apple banana cherry date
+shift 2
+echo "$#"
+```
+**What is the numerical output of the script?**
+
+> `set --` fills the arguments: apple, banana, cherry, date, which is 4. `shift 2` removes the first two. `$#` is the number of arguments that are left, so 2.
+
+@ 3091-395
+title: Items in a tarball
+topic: 6b
+marks: 5
+answer: 25
+commands: tar
+like: 3090-357 3132-37
+
+**extract a tarball using the command:**
+```
+tar -xzf archive.tar.gz
+```
+**It extracts 5 directories, each with 4 files.**
+
+**How many items are extracted in total?**
+
+> Directories are items too. 5 directories and 5 × 4 = 20 files make 25.

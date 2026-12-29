@@ -1,0 +1,830 @@
+# Sep 2024
+
+@ 3168-306
+title: Nested brace expansion
+topic: 1b
+marks: 3
+answer: A
+commands: echo
+like: 3169-429 3046-7
+
+Following command is ran in shell. Which of the following option is the correct output of the command.
+```
+echo fol1/{fol2,{fol3,fol4}}
+```
+
+A: fol1/fol2 fol1/fol3 fol1/fol4
+B: fol1/{fol2/fol3} fol1/{fol2/fol4}
+C: fol1/{fol2fol3} fol1/{fol2fol4}
+D: fol1/fol2,fol3 fol1/fol2,fol4
+E: fol1/{fol2,{fol3,fol4}}
+
+> Braces inside braces simply make one longer list: `{fol2,{fol3,fol4}}` is the same as `{fol2,fol3,fol4}`. Each word then gets `fol1/` in front of it. Commas and braces are used up by the expansion and never appear in the result.
+
+@ 3168-307
+title: When does this sum script fail
+topic: 9b
+marks: 3
+answer: D
+commands: awk
+like: 3001-3 240901-6
+
+Choose the corner case(s) from stdin that make this `awk` command fail to calculate the sum of all numbers present in the input, while ignoring non-numeric values.
+```
+#!/bin/bash
+
+awk '{
+  sum = 0
+  for (i = 1; i <= NF; i++) {
+    if ($i ~ /^[0-9]+$/) sum += $i
+  }
+  print sum
+}'
+```
+
+A: 100 200 hello 300
+B: one two three
+C: 10 20 30 forty 50
+D: 500 -50 300
+E: 20 twenty 10
+
+> The pattern `^[0-9]+$` accepts digits and nothing else. `-50` is a number, but its minus sign does not fit, so it is left out and the sum is 800 instead of 750. Words like `hello` are meant to be ignored, so the other lines work correctly. `^-?[0-9]+$` would repair it.
+
+@ 3168-308
+title: Keep the first row of each group
+topic: 9b
+marks: 3
+answer: B
+commands: sort awk
+like: 3169-430
+
+Given the following command:
+```
+$ sort -k1,3 -k4rn file | awk '{prev=key; key=$1 FS $2 FS $3} key!=prev'
+```
+Where `file` has the following content
+```
+text1  a1  a2  10
+text1  a1  a2  5
+text2  b2  b8  15
+text3  b9  b4  25
+text4  g1  k5  80
+text4  g1  k5  50
+text5  y5  p3  100
+text5  y5  p3  25
+```
+Which among the following options will be the output of the command?
+
+**Hint**
+
+The `sort -k1,3 -k4rn` command:
+
+- Sorts lines by the **first three fields** in **alphabetical order**.
+- Then sorts by the **fourth field** (numbers) in **reverse order**.
+
+A: text1  a1  a2  10
+text1  a1  a2  5
+text2  b2  b8  15
+text3  b9  b4  25
+text4  g1  k5  80
+text4  g1  k5  50
+text5  y5  p3  25
+text5  y5  p3  100
+B: text1  a1  a2  10
+text2  b2  b8  15
+text3  b9  b4  25
+text4  g1  k5  80
+text5  y5  p3  100
+C: text1  a1  a2  10
+text1  a1  a2  5
+text2  b2  b8  15
+text3  b9  b4  25
+text4  g1  k5  50
+text4  g1  k5  80
+text5  y5  p3  100
+text5  y5  p3  25
+D: text1  a1  a2  5
+text1  a1  a2  10
+text2  b2  b8  15
+text3  b9  b4  25
+text4  g1  k5  80
+text4  g1  k5  50
+text5  y5  p3  25
+text5  y5  p3  100
+
+> The sort puts equal groups together with the largest number on top. awk joins the first three fields into `key` and prints a line only when the key is different from the line before. So only the first line of each group comes out, which is its largest value: five groups, five lines.
+
+@ 3168-309
+title: ERE for word, number, word, number
+topic: 4a
+marks: 3
+answer: A
+like: 3169-431
+
+Using **regular expressions** (ERE), write a pattern that matches lines where:
+
+1. The first word consists only of lowercase letters.
+2. The second field is a 2- or 3-digit number.
+3. The third word consists only of lowercase letters.
+4. The fourth field is a number consisting of exactly 3 digits.
+
+Choose the correct pattern from the following options.
+
+A: ^[a-z]+\s+[0-9]{2,3}\s+[a-z]+\s+[0-9]{3}$
+B: ^[a-z]+\s+[0-9]{2,3}\s+[a-z]+\s+[0-9]{1,3}$
+C: ^[a-zA-Z]+\s+[0-9]+\s+[a-z]+\s+[0-9]{2,3}$
+D: ^[a-z]+\s+[0-9]+\s+[a-z]+\s+[0-9]{3}$
+
+> Turn each rule into one piece: `[a-z]+`, `[0-9]{2,3}`, `[a-z]+`, `[0-9]{3}`, with `\s+` for the spaces. B allows 1 to 3 digits at the end. C also accepts capitals. C and D put no limit on the digits of the second field.
+
+@ 3168-310
+title: Names that start with a and end with e
+topic: 1b
+marks: 3
+answer: C
+commands: echo ls grep
+like: 3169-438
+
+Select the command(s) that find the file/directory names that starts with `a` and ends with `e` (case-sensistive).
+
+A: ls | grep 'a.*e'
+B: grep 'a.*e'
+C: echo a*e
+D: echo *a*e*
+
+> A wildcard has to fit the whole name, so `a*e` means exactly "begins with a, ends with e". A regular expression may match in the middle: `a.*e` also finds "table1x". With `^a.*e$` option A would be right. B has no input to read, and D accepts the letters anywhere.
+
+@ 3168-311
+title: When does 45 23 15 10 * run
+topic: 8a
+marks: 4
+answer: A
+commands: crontab
+like: 3169-432 3000-2
+
+When will the script `/home/Garima/report.sh` get executed?
+```
+#report.sh
+45 23 15 10 * /home/rohit/report.sh
+```
+**Hint**: Please refer to the following:
+```
+* * * * *  <Command(s) with argument>
+│ │ │ │ └── Day of the Week (0 - 6) [Sunday = 0, Monday = 1, ...]
+│ │ │ └──── Month of the Year (1 - 12) [January = 1, ..., December = 12]
+│ │ └────── Day of the Month (1 - 31)
+│ └──────── Hour (0 - 23)
+└────────── Minute (0 - 59)
+```
+
+A) Every 15th of October at 23:45
+B) Every 15th of November at 23:45
+C) Every day at 23:45 in October
+D) Every day at 15:45 in October
+
+> Read the places in order: minute 45, hour 23, day 15, month 10, any day of the week. Month 10 is October. So once a year, on 15 October at 23:45.
+
+@ 3168-312
+title: Eight character palindrome in BRE
+topic: 4a
+marks: 4
+answer: B
+like: 3169-440
+
+Choose the regular expression that matches **ONLY** an eight **character** palindrome (can contain any alphanumeric characters). Basic Regular Expression (BRE) is used.
+
+A: ^.{8}$
+B: ^\([a-zA-Z0-9]\)\([a-zA-Z0-9]\)\([a-zA-Z0-9]\)\([a-zA-Z0-9]\)\4\3\2\1$
+C: ^[0-9A-Za-z]{8}$
+D: ^\(.\)\(.\)\(.\)\(.\).\4\3\2\1$
+
+> A palindrome reads the same from both ends. So remember the first four characters in four groups and ask for them again in the opposite order: `\4\3\2\1`. A and C would only check the length. D has one more `.` in the middle, which makes nine characters.
+
+@ 3168-313
+title: Leap year script: false or exit code 1
+topic: 6c
+marks: 4
+answer: B C D F
+commands: if [[ ]]
+like: 3169-439
+
+Given the following code is present in `script.sh`, which of the following option(s) will result in the script **echo "false"** or **exiting with an error code 1**?
+```
+#!/usr/bin/env bash
+if [[ $# -ne 1 ]] || ! [[ $1 =~ ^[0-9]+$ ]]; then
+      exit 1
+fi
+(( $1 % 4 == 0 && $1 % 100 != 0 || $1 % 400 == 0 )) && echo true || echo false
+```
+
+A: ./script.sh 2020
+B: ./script.sh "A2022"
+C: ./script.sh 2400 2200
+D: ./script.sh -400
+E: ./script.sh 2024
+F: ./script.sh 2021
+
+> The `if` lets through exactly one argument made of digits. `A2022` has a letter, `2400 2200` are two arguments, and `-400` has a minus sign, so all three end with status 1. The last line tests for a leap year: 2021 is not one, so it prints false. 2020 and 2024 are leap years and print true.
+
+@ 3168-314
+title: Keep the first row of each combination
+topic: 9b
+marks: 3
+answer: A B D
+commands: while read cut sort grep
+like: 3169-434
+
+You are given the following data in a file:
+```
+apple  12  banana  100
+grape  300 orange  150
+apple  12  banana  120
+mango  15  peach   200
+grape  300 orange  180
+mango  15  peach   220
+```
+which of the following script/method from the option(s) that filters out **duplicate lines** based on the first three fields, keeping only the **first occurrence** of each unique combination.
+
+A: while read line; do
+    first_three=$(echo "$line" | cut -d' ' -f1-3)
+    if [[ ! " ${seen[@]} " =~ " ${first_three} " ]]; then
+        echo "$line"
+        seen+=("$first_three")
+    fi
+done < file
+B: cat file | while read -r a b c d; do
+    if ! grep -q "$a $b $c" <<< "${seen[@]}"; then # <<< is standard input
+        echo "$a $b $c $d"
+        seen+=("$a $b $c")
+    fi
+done
+C: cut -d' ' -f1-3 file | uniq | while read first_three; do
+    grep "^$first_three" file | head -n1
+done
+D: cat file | sort -u -k1,3 | uniq
+
+> A and B keep a list called `seen`. A line is printed only if its first three fields are not in the list yet, and then they are added. D lets `sort -u -k1,3` keep one line for each combination. In C, `uniq` gets unsorted lines, no two neighbours are the same, and so all six come through.
+
+@ 3168-315
+title: Print everything after line 3
+topic: 8b
+marks: 3
+answer: A D
+commands: sed
+
+Which of the following `sed` commands from the options will print lines **except first 3 lines** from the `data.txt` file?
+
+A: sed '1,3d' data.txt
+B: sed '1~3d' data.txt
+C: sed '/^$/d' data.txt
+D: sed -n '4,$p' data.txt
+
+> Say it in two ways: delete 1 to 3, or print 4 to the end. `$` as an address means the last line. `1~3` looks similar but means "every third line, starting at 1", so it deletes lines 1, 4, 7 and so on. `/^$/d` deletes blank lines.
+
+@ 3168-316
+title: IPv4 regex in BRE and ERE
+topic: 4a
+marks: 3
+answer: A B D
+like: 3169-436 2956-13
+
+An **IPv4 address** is typically represented in the format `XXX.XXX.XXX.XXX`, where `XXX` is a number between `0` and `255`. **Identify the correct extended or basic regular expression** from the following, which will match an IPv4 address. Note: All the regular expressions are either **BRE** or **ERE**.
+
+A: ^([0-9]{1,3}\.){3}[0-9]{1,3}$
+B: ^\([0-9]\{1,3\}\.\)\{3\}[0-9]\{1,3\}$
+C: ^([0-9]{1,3}\.)\{3\}[0-9]{1,3}$
+D: ^[[:digit:]]{1,3}\.[[:digit:]]{1,3}\.[[:digit:]]{1,3}\.[[:digit:]]{1,3}$
+
+> In extended expressions `( )` and `{ }` are special as they are. In basic ones they need a backslash. A and D are proper extended patterns and B is a proper basic one. C mixes the two in one pattern, so it is wrong in both. All of them check only the shape, so `999.1.1.1` would pass too.
+
+@ 3168-317
+title: Print the number of lines
+topic: 9a
+marks: 3
+answer: A B
+commands: cat wc awk
+like: 2956-6
+
+Select the command that prints a line which is the number of lines in the file `myfile`.
+
+Note: NR in AWK is a predefined variable which holds the number of records seen so far.
+
+A: cat myfile | wc -l
+B: awk 'END { print NR; }' myfile
+C: awk '{ print NR; }' myfile
+D: awk 'BEGIN { print NR; }' myfile
+
+> `NR` grows by one with each line, so it is the total only after the last line, in the `END` block. Without `END`, as in C, it prints a number for every line. `BEGIN` runs before anything has been read, so D prints 0.
+
+@ 3168-318
+title: Stars printed by the first loop
+topic: 7a
+marks: 3
+answer: 6
+commands: function
+like: 3168-319 3169-443
+
+How many asterisks (`*`) are printed after the **first loop** has completed execution?
+```
+#!/bin/bash
+
+print_pattern(){
+    for i in {1..3}; do
+        sleep 0.2
+        echo -n "*"
+    done
+}
+
+for i in {1..2}; do #first loop
+    print_pattern
+done
+
+for _ in {1..3}; do #second loop
+    print_pattern &
+done
+wait #Command issued to finish process
+```
+
+> One call of the function prints 3 stars. The first loop calls it for 1 and 2, so two times: 2 × 3 = 6.
+
+@ 3168-319
+title: Stars printed by the second loop
+topic: 7a
+marks: 4
+answer: 9
+commands: function wait
+like: 3168-318 3169-443
+
+How many asterisks (`*`) are printed after the **second loop** (excluding first loop) has completed execution?
+```
+#!/bin/bash
+
+print_pattern(){
+    for i in {1..3}; do
+        sleep 0.2
+        echo -n "*"
+    done
+}
+
+for i in {1..2}; do #first loop
+    print_pattern
+done
+
+for _ in {1..3}; do #second loop
+    print_pattern &
+done
+wait #Command issued to finish process
+```
+
+> The second loop calls the function 3 times and each call prints 3 stars: 9. The `&` lets the calls run at the same time, which changes how long it takes but not how many stars there are. `wait` makes the script stay until all of them have finished.
+
+@ 3168-320
+title: First letter of each word
+topic: 7a
+marks: 4
+answer: HWFS
+commands: sed tr
+like: 3169-441
+
+```
+$ ./script.sh "hello-world*from_bash-scripting"
+```
+Following script is saved as `script.sh` in current working directory. Above commands are run in the bash in the current working directory. What will be the output of the command.
+
+**Hint**
+
+(Use case of tr will be added)
+```
+#!/usr/bin/bash
+
+string=$(echo "$1" | sed -r 's/\*/ /g' | tr "-" " " | tr -d "_" | tr [a-z] [A-Z])
+IFS=" "
+for i in ${string}; do
+    echo -n ${i:0:1}
+done
+```
+**NOTE:** Enter the exact answer without any space in the beginning or at the end.
+
+> Change the text step by step. `sed` turns `*` into a space and `tr` turns `-` into a space. `tr -d "_"` removes the underscore without a space in its place, so "from" and "bash" grow together. In capitals: `HELLO WORLD FROMBASH SCRIPTING`. The loop prints the first letter of each of the four words: HWFS.
+
+@ 3169-429
+title: Nested braces with a..c
+topic: 1b
+marks: 3
+answer: B
+commands: echo
+like: 3168-306
+
+Following command is ran in shell. Which of the following option is the correct output of the command.
+```
+echo fol1/{fol2,{fol3,fol4}{a..c}}
+```
+
+A: fol1/fol2 fol1/fol3 fol1/fol4 fol1/a fol1/b fol1/c
+B: fol1/fol2 fol1/fol3a fol1/fol3b fol1/fol3c fol1/fol4a fol1/fol4b fol1/fol4c
+C: fol1/fol2 fol1/fol3a fol1/fol3b fol1/fol3c
+D: fol1/fol2{a..c} fol1/fol3{a..c} fol1/fol4{a..c}
+E: fol1/{fol2,{fol3,fol4}{a..c}}
+
+> There is no comma between `{fol3,fol4}` and `{a..c}`, so the two lists are combined: 2 × 3 = 6 names. `fol2` stands alone in front of the comma and gets no letter. That makes 7 names, all with `fol1/` in front.
+
+@ 3169-430
+title: Keep the first row of each group
+topic: 9b
+marks: 3
+answer: B
+commands: sort awk
+like: 3168-308
+
+Given the following command:
+```
+$ sort -k1,3 -k4rn file | awk '{prev=key; key=$1 FS $2 FS $3} key!=prev'
+```
+Where `file` has the following content
+```
+text1  a1  a2  10
+text1  a1  a2  5
+text2  b2  b8  15
+text3  b9  b4  25
+text4  g1  k5  80
+text4  g1  k5  50
+text5  y5  p3  100
+text5  y5  p3  25
+```
+Which among the following options will be the output of the command?
+
+**Hint**
+
+The `sort -k1,3 -k4rn` command:
+
+- Sorts lines by the **first three fields** in **alphabetical order**.
+- Then sorts by the **fourth field** (numbers) in **reverse order**.
+
+A: text1  a1  a2  10
+text1  a1  a2  5
+text2  b2  b8  15
+text3  b9  b4  25
+text4  g1  k5  80
+text4  g1  k5  50
+text5  y5  p3  25
+text5  y5  p3  100
+B: text1  a1  a2  10
+text2  b2  b8  15
+text3  b9  b4  25
+text4  g1  k5  80
+text5  y5  p3  100
+C: text1  a1  a2  10
+text1  a1  a2  5
+text2  b2  b8  15
+text3  b9  b4  25
+text4  g1  k5  50
+text4  g1  k5  80
+text5  y5  p3  100
+text5  y5  p3  25
+D: text1  a1  a2  5
+text1  a1  a2  10
+text2  b2  b8  15
+text3  b9  b4  25
+text4  g1  k5  80
+text4  g1  k5  50
+text5  y5  p3  25
+text5  y5  p3  100
+
+> After the sort, equal groups stand together and the largest number of each is first. `key!=prev` is true only when a new group begins, so one line per group is printed: its largest value. Only option B has one line for each of the five groups.
+
+@ 3169-431
+title: ERE for capital word, 5 digits, 2 letters, decimal
+topic: 4a
+marks: 3
+answer: A
+like: 3168-309
+
+Using **POSIX Extended Regular Expressions (ERE)**, write a pattern that matches lines where:
+
+1. The first field consists of **only uppercase letters**.
+2. The second field contains **exactly 5 digits**.
+3. The third field consists of **exactly 2 lowercase letters**.
+4. The fourth field is a **floating-point number** (with exactly one decimal point and at least one digit before and after the decimal point).
+
+Choose the correct pattern from the following options:
+
+A: ^[A-Z]+\s+[0-9]{5}\s+[a-z]{2}\s+[0-9]+\.[0-9]+$
+B: ^[A-Z]+\s+[0-9]{5}\s+[a-z]{2}\s+[0-9]{1,}\.[0-9]{1,}$
+C: ^[A-Z]+\s+[0-9]+\s+[a-z]+\s+[0-9]+\.[0-9]{2}$
+D: ^[A-Z]+\s+[0-9]{4,5}\s+[a-z]{2}\s+[0-9]*\.[0-9]+$
+
+> Piece by piece: `[A-Z]+`, then `[0-9]{5}`, then `[a-z]{2}`, then digits, a real dot `\.` and digits. C does not limit the second and third fields. D accepts 4 digits, and its `[0-9]*` allows nothing before the dot.
+! B means exactly the same as A, because `{1,}` is another way to write `+`. The official key lists only A.
+
+@ 3169-432
+title: When does 30 2 * 6 1 run
+topic: 8a
+marks: 4
+answer: B
+commands: crontab
+like: 3168-311 3000-2
+
+When will the script `/home/Anupam/backup.sh` get executed?
+```
+#backup.sh
+30 2 * 6 1 /home/rohit/backup.sh
+```
+**Hint**: Please refer to the following:
+```
+* * * * *  <Command(s) with argument>
+│ │ │ │ └── Day of the Week (0 - 6) [Sunday = 0, Monday = 1, ...]
+│ │ │ └──── Month of the Year (1 - 12) [January = 1, ..., December = 12]
+│ │ └────── Day of the Month (1 - 31)
+│ └──────── Hour (0 - 23)
+└────────── Minute (0 - 59)
+```
+
+A) Every Monday at 02:30 in June
+B) Every Tuesday at 02:30 in June
+C) Every Monday at 06:30 in June
+D) Every Tuesday at 06:30 in July
+
+> Minute 30, hour 2, any date, month 6, which is June, and day of the week 1.
+! The hint in the question itself says Monday = 1, so the real meaning is "Every Monday at 02:30 in June", option A. The official key says B, Tuesday, which looks like a mistake in the key. For your exam remember: 1 is Monday.
+
+@ 3169-433
+title: Names that *.txt does not match
+topic: 6a
+marks: 3
+answer: B D E
+commands: find
+
+Choose the corner case(s) from stdin that would cause this `find` command to fail in listing all files in the given directory with a `.txt` extension.
+```
+#!/bin/bash
+
+find /home/user -name "*.txt"
+```
+
+A: /home/user/file.txt
+B: /home/user/file.TXT
+C: /home/user/docs/file_text.txt
+D: /home/user/docs/file.txt.bak
+E: /home/user/docs/textfile
+
+> `-name` cares about capitals, and the name must end in `.txt`. So `file.TXT`, `file.txt.bak` and `textfile` are not found. A and C are found, and it does not matter that C lies in a subdirectory. To accept capitals too, use `-iname`.
+
+@ 3169-434
+title: Keep the first row of each combination
+topic: 9b
+marks: 3
+answer: A B D
+commands: while read cut sort grep
+like: 3168-314
+
+You are given the following data in a file:
+```
+apple  12  banana  100
+grape  300 orange  150
+apple  12  banana  120
+mango  15  peach   200
+grape  300 orange  180
+mango  15  peach   220
+```
+which of the following script/method from the option(s) that filters out **duplicate lines** based on the first three fields, keeping only the **first occurrence** of each unique combination.
+
+A: while read line; do
+    first_three=$(echo "$line" | cut -d' ' -f1-3)
+    if [[ ! " ${seen[@]} " =~ " ${first_three} " ]]; then
+        echo "$line"
+        seen+=("$first_three")
+    fi
+done < file
+B: cat file | while read -r a b c d; do
+    if ! grep -q "$a $b $c" <<< "${seen[@]}"; then # <<< is standard input
+        echo "$a $b $c $d"
+        seen+=("$a $b $c")
+    fi
+done
+C: cut -d' ' -f1-3 file | uniq | while read first_three; do
+    grep "^$first_three" file | head -n1
+done
+D: cat file | sort -u -k1,3 | uniq
+
+> A and B look in the list `seen` before they print, so each combination comes out once. D does the same in one step with `sort -u -k1,3`. C forgets to sort before `uniq`. The equal combinations are not neighbours in this file, so the duplicates stay.
+
+@ 3169-435
+title: Replace only on even lines
+topic: 8b
+marks: 3
+answer: A C
+commands: sed
+like: 3207-402 240901-5
+
+Which of the following `sed` commands from the options will replace **all occurrences** of the word "apple" with "orange" **only on even-numbered lines** in the `fruits.txt` file?
+
+A: sed '2~2s/apple/orange/g' fruits.txt
+B: sed '2n;s/apple/orange/g' fruits.txt
+C: sed 'n;s/apple/orange/g' fruits.txt
+D: sed 's/apple/orange/2' fruits.txt
+
+> `2~2` means "start at line 2 and take every second line". In C, `n` prints the current line and moves on to the next, so the replacement always meets lines 2, 4, 6. In B the `n` happens only on line 2, so other odd lines are changed as well. D changes the second match in every line, which is about matches and not about line numbers.
+
+@ 3169-436
+title: MAC address in BRE and ERE
+topic: 4a
+marks: 3
+answer: A B
+like: 3168-316
+
+A MAC address is typically represented in the format "XX:XX:XX:XX:XX:XX", where X can be a hexadecimal digit (0-9, A-F, or a-f).
+
+Identify the correct extended or basic regular expression from the following, which will match a MAC address.
+
+Note: All the regular expressions are either BRE or ERE
+
+A: \([0-9A-Fa-f]\{2\}:\)\{5\}[0-9A-Fa-f]\{2\}
+B: [0-9A-Fa-f]{2}:[0-9A-Fa-f]{2}:[0-9A-Fa-f]{2}:[0-9A-Fa-f]{2}:[0-9A-Fa-f]{2}:[0-9A-Fa-f]{2}
+C: ..\(\:..\){5}
+D: ([[:digit:]]{2}:){5}[[:digit:]]{2}
+
+> The shape is a pair with a colon, five times, and then one more pair. A says this as a basic expression with backslashes. B writes out all six pairs as an extended one. D knows only digits, so an address with A to F fails. C mixes the two kinds, with `\(` from one and `{5}` from the other.
+
+@ 3169-437
+title: Print lines 4 to 7
+topic: 3b
+marks: 3
+answer: A C D
+commands: head tail sed awk
+like: 2955-20 2956-22
+
+Select the command that prints the lines from 4 to 7 of file `myfile`. Assume that the `myfile` contains at least 7 lines.
+
+A: head -7 myfile | tail -4
+B: tail -4 myfile | tail -7
+C: sed -n '4,7 p' myfile
+D: awk 'NR >= 4 && NR <= 7 {print;}' myfile
+
+> The first 7 lines, and of those the last 4, are lines 4, 5, 6 and 7. sed and awk name the lines directly. B begins from the end of the file, so it gives the last four lines, whatever their numbers are.
+
+@ 3169-438
+title: Names that start with a and end with e
+topic: 1b
+marks: 3
+answer: C
+pick: several
+commands: echo ls grep
+like: 3168-310
+
+Select the command(s) that find the file/directory names that starts with `a` and ends with `e` (case-sensitive).
+
+A: ls | grep 'a.*e'
+B: grep 'a.*e'
+C: echo a*e
+D: echo *a*e*
+
+> The shell compares `a*e` with the whole name, so it must begin with a and end with e. `grep` is content with a match in the middle, because `^` and `$` are missing in A. B waits for input, and D has a star at both ends, so the letters may be anywhere.
+
+@ 3169-439
+title: Leap year script: false or exit code 1
+topic: 6c
+marks: 4
+answer: B C D F
+commands: if [[ ]]
+like: 3168-313
+
+Given the following code is present in `script.sh`, which of the following option(s) will result in the script **echo "false"** or **exiting with an error code 1**?
+```
+#!/usr/bin/env bash
+if [[ $# -ne 1 ]] || ! [[ $1 =~ ^[0-9]+$ ]]; then
+      exit 1
+fi
+(( $1 % 4 == 0 && $1 % 100 != 0 || $1 % 400 == 0 )) && echo true || echo false
+```
+
+A: ./script.sh 2020
+B: ./script.sh "A2022"
+C: ./script.sh 2400 2200
+D: ./script.sh -400
+E: ./script.sh 2024
+F: ./script.sh 2021
+
+> Wrong input ends with status 1: a letter in `A2022`, two arguments in C, a minus sign in `-400`. 2021 passes the check but cannot be divided by 4, so it prints false. 2020 and 2024 print true.
+
+@ 3169-440
+title: Five character palindrome in BRE
+topic: 4a
+marks: 4
+answer: A C D F
+commands: grep
+like: 3168-312
+
+Given the following **Basic Regular Expression (BRE)** pattern, which of the following strings will match the pattern?
+```
+^\([a-zA-Z0-9]\)\([a-zA-Z0-9]\)[a-zA-Z0-9]\2\1$
+```
+
+A) 12321
+B) 12345
+C) A1B1A
+D) 9zXz9
+E) A1BA1
+F) ARIRA
+
+> The pattern means: a first character, a second one, any one in the middle, then the second again and the first again. So it is a five-character palindrome. `12321`, `A1B1A`, `9zXz9` and `ARIRA` read the same both ways. In `A1BA1` the fourth character should be 1 but is A, and `12345` repeats nothing.
+
+@ 3169-441
+title: First letter of each word, with underscores
+topic: 7a
+marks: 3
+answer: LAA
+commands: sed tr
+like: 3168-320
+
+```
+$ ./script.sh "linux_is-awesome-and_powerful"
+```
+Following script is saved as `script.sh` in current working directory. Above commands are run in the bash in the current working directory. What will be the output of the command.
+
+**Hint**
+
+(Use case of tr will be added)
+```
+#!/usr/bin/bash
+
+string=$(echo "$1" | sed -r 's/\*/ /g' | tr "-" " " | tr -d "_" | tr [a-z] [A-Z])
+IFS=" "
+for i in ${string}; do
+    echo -n ${i:0:1}
+done
+```
+**NOTE:** Enter the exact answer without any extra space in the beginning or at the end.
+
+> A hyphen becomes a space, but an underscore is removed, so the words on its two sides join: `LINUXIS AWESOME ANDPOWERFUL`. That is three words, not five. Their first letters are L, A and A.
+
+@ 3169-442
+title: Ones printed by the first loop
+topic: 7a
+marks: 4
+answer: 6
+commands: function
+like: 3169-443 3168-318
+
+```
+#!/bin/bash
+
+toggle(){
+    for i in {1..4}; do
+        if [ $((i % 2)) -eq 0 ]; then
+            echo -n "1"
+        else
+            echo -n "0"
+        fi
+        sleep 0.3
+    done
+}
+
+for i in {1..3}; do #first loop
+    toggle
+done
+
+for _ in {1..2}; do #second loop
+    toggle &
+done
+wait #Command issued to finish process
+```
+How many **1's** are printed after the **first loop** has completed execution?
+
+> In one call, `i` goes from 1 to 4. The even values 2 and 4 print a "1", so one call prints two of them. The first loop calls the function 3 times: 3 × 2 = 6.
+> 
+> You may wonder about `i` being used in both loops. The function does change it, but `for` takes the next value from its own list, so it still runs three times.
+
+@ 3169-443
+title: Zeros printed by the second loop
+topic: 7a
+marks: 4
+answer: 4
+commands: function wait
+like: 3168-319 3169-442
+
+How many **0's** are printed after the **second loop** (excluding first loop) has completed execution?
+```
+#!/bin/bash
+
+toggle(){
+    for i in {1..4}; do
+        if [ $((i % 2)) -eq 0 ]; then
+            echo -n "1"
+        else
+            echo -n "0"
+        fi
+        sleep 0.3
+    done
+}
+
+for i in {1..3}; do #first loop
+    toggle
+done
+
+for _ in {1..2}; do #second loop
+    toggle &
+done
+wait #Command issued to finish process
+```
+
+> The odd values 1 and 3 print a "0", so one call prints two. The second loop makes 2 calls: 2 × 2 = 4. They run at the same time, but each still prints its own.

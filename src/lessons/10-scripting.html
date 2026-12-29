@@ -1,0 +1,279 @@
+<lesson id="scripting/run">
+<h>Your first script</h>
+<sum>Commands in a file, run with one word. That is all a script is.</sum>
+<picture>A recipe card. You worked out the steps once, wrote them down, and now anyone can cook it, in the same order, without you.</picture>
+<notes>
+<p>The first line tells the system which program reads the rest: <code>#!/bin/bash</code>, called the <b>shebang</b>. A Python script begins with <code>#!/usr/bin/env python3</code>. Every other line that begins with <code>#</code> is a comment.</p>
+<h3>Two ways to start it</h3>
+<table class="t"><tr><th></th><th><code>./s.sh</code></th><th><code>source s.sh</code> or <code>. s.sh</code></th></tr><tr><td>runs in</td><td>a <b>new</b> shell</td><td><b>this</b> shell</td></tr><tr><td>PID</td><td>a different one</td><td>the same</td></tr><tr><td>needs <code>chmod +x</code></td><td>yes</td><td>no</td></tr><tr><td>its variables and <code>cd</code></td><td>are gone afterwards</td><td>stay</td></tr><tr><td>good for</td><td>making a new command</td><td>preparing your environment</td></tr></table>
+<p>The <code>./</code> is needed because the current folder is not in PATH. Put the script into a folder that is, such as <code>~/bin</code>, and you can call it from anywhere by name.</p>
+<h3>Files that are read when a shell starts</h3>
+<p>A <b>login shell</b> (SSH, a text console) reads <code>/etc/profile</code> and then the first it finds of <code>~/.bash_profile</code>, <code>~/.bash_login</code>, <code>~/.profile</code>. Any <b>other</b> interactive shell, such as a new terminal window, reads <code>~/.bashrc</code>.</p>
+<h3>When it does not work</h3>
+<p><code>bash -x s.sh</code> prints every command before it runs, with a <code>+</code> in front. <code>set -x</code> and <code>set +x</code> do this for a part of the script. <code>set -e</code> stops at the first error, <code>set -u</code> at the first variable that does not exist.</p>
+</notes>
+<worked><goal>Write a script, make it runnable, and see the difference between running and sourcing.</goal>
+<step><cmd>cat &gt; go.sh &lt;&lt; 'EOF'
+#!/bin/bash
+# go to the docs folder
+cd docs
+where=$PWD
+echo "script: $where"
+EOF</cmd>Four lines and a comment.</step>
+<step><cmd fails>./go.sh</cmd>A new file may not be executed.</step>
+<step><cmd>chmod +x go.sh; ./go.sh; pwd</cmd>Now it runs. The script went to <code>docs</code>, but we did not: it had its own shell.</step>
+<step><cmd>echo "where is '$where'"</cmd>Its variable is gone, too.</step>
+<step><cmd>source go.sh; pwd; echo "where is '$where'"</cmd>Sourced, it runs in our shell. We moved, and the variable stayed.</step>
+<step><cmd>bash -x ~/hello.sh</cmd><out>+ echo 'Hello, student!'
+Hello, student!</out>With <code>-x</code> you see each command as the shell sees it, with all values filled in.</step>
+</worked>
+<trap><b>"bad interpreter: No such file or directory"</b> often means that the file was written on Windows. Its lines end with a hidden <code>\r</code>. Repair it with <code>sed -i 's/\r$//' s.sh</code>.</trap>
+<trap><b>Do not name your script <code>test</code>.</b> There is already a command with this name, and you would wonder why nothing happens.</trap>
+<take>./s.sh gets its own shell. source s.sh runs in yours.</take>
+<ask><q>A script contains  cd /tmp . You run it with ./s.sh. Where are you afterwards?</q><opt>In /tmp</opt><opt ok>Where you were before</opt><opt>In your home folder</opt><opt>In /</opt><why>The script ran in a child shell, and only the child changed its folder.</why></ask>
+<ask><q>You changed ~/.bashrc and want it to work in this terminal now. What do you type?</q><opt>./.bashrc</opt><opt>bash -x ~/.bashrc</opt><opt ok>source ~/.bashrc</opt><opt>chmod +x ~/.bashrc</opt><why>Its settings must be made in the shell you are using, so it has to be sourced.</why></ask>
+</lesson>
+
+<lesson id="scripting/args">
+<h>Input and output of a script</h>
+<sum>Hand values to a script on the command line, ask the user, and print tidy results.</sum>
+<picture>Ordering at a counter: "one tea, two samosas". The person knows what comes first and second. The script gets its order the same way.</picture>
+<notes>
+<table class="t"><tr><td><code>$0</code></td><td>the name of the script</td></tr><tr><td><code>$1</code> … <code>$9</code></td><td>the arguments; from the tenth on with braces: <code>${10}</code></td></tr><tr><td><code>$#</code></td><td>how many there are</td></tr><tr><td><code>"$@"</code></td><td>all of them, each on its own</td></tr><tr><td><code>"$*"</code></td><td>all of them, joined into one text</td></tr><tr><td><code>shift</code></td><td>drop the first; the others move up</td></tr></table>
+<p><mark>When you pass arguments on, always use <code>"$@"</code> with quotes.</mark> It is the only form that keeps <code>"my file.txt"</code> together.</p>
+<h3>Ask</h3>
+<p><code>read name</code> waits for a line. <code>read -p "Name: " name</code> shows a question. <code>read first rest</code> puts the first word into <code>first</code> and everything else into <code>rest</code>.</p>
+<h3>Answer</h3>
+<p><code>echo</code> is fine for simple text. <code>printf</code> gives you control: <code>%s</code> text, <code>%d</code> whole number, <code>%.2f</code> two decimals, <code>%-10s</code> ten wide and left. It adds no line break by itself, so end with <code>\n</code>.</p>
+<p>Send error messages to stream 2: <code>echo "no file given" &gt;&amp;2</code>.</p>
+</notes>
+<worked><goal>A script that greets whoever it is told to greet.</goal>
+<step><cmd>cat &gt; greet.sh &lt;&lt; 'EOF'
+#!/bin/bash
+if [ $# -eq 0 ]; then
+  echo "Usage: $0 name..." &gt;&amp;2
+  exit 1
+fi
+echo "$# people"
+for n in "$@"; do printf 'Hello, %-12s!\n' "$n"; done
+EOF
+chmod +x greet.sh</cmd>First check that there is something to do.</step>
+<step><cmd>./greet.sh Asha "Dev Rao"</cmd>Two arguments, although there are three words. The quotes kept "Dev Rao" together, and <code>"$@"</code> respected it.</step>
+<step><cmd fails>./greet.sh; echo "status $?"</cmd>Without arguments it explains itself and reports a failure.</step>
+<step><cmd>read first rest &lt;&lt;&lt; "one two three"; echo "$first / $rest"</cmd><code>read</code> with two names.</step>
+<step><cmd>printf '%-8s %5.1f\n' Asha 82 Dev 74.25</cmd>printf repeats its format until the values are used up.</step>
+</worked>
+<trap><bad>for f in $@</bad><good>for f in "$@"</good>Without quotes, "Dev Rao" becomes two names.</trap>
+<trap><b><code>$10</code> is <code>$1</code> followed by a 0.</b> Write <code>${10}</code>.</trap>
+<take>$1 is the first, $# counts, "$@" is all of them, unharmed.</take>
+<ask><q>./s.sh a "b c" d . What is $# ?</q><opt>1</opt><opt ok>3</opt><opt>4</opt><opt>5</opt><why>The quoted part counts as one argument.</why></ask>
+<ask><q>After  shift , what is in $1 ?</q><opt>The same as before</opt><opt>Nothing</opt><opt ok>What was in $2</opt><opt>The name of the script</opt><why>Every argument moves one place to the left, and the old first one is dropped.</why></ask>
+</lesson>
+
+<lesson id="scripting/tests">
+<h>if: make a decision</h>
+<sum>if runs a command and looks at its exit status. The square bracket is just one more command.</sum>
+<picture>A ticket inspector. "Valid?" Yes: go in. No: over there. The inspector does not care what the ticket looks like, only about yes or no.</picture>
+<notes>
+<pre class="diagram">if command; then
+  ...           the command worked (0)
+elif command; then
+  ...
+else
+  ...           nothing worked
+fi</pre>
+<p><mark>Any command can stand after <code>if</code></mark>: <code>if grep -q error log.txt; then</code>. For comparisons there are three special forms:</p>
+<table class="t"><tr><td><code>[ … ]</code></td><td>the old command, also called <code>test</code>. Works in every shell.</td></tr><tr><td><code>[[ … ]]</code></td><td>bash's own: patterns, <code>=~</code> for regex, <code>&amp;&amp;</code> inside, safer with empty values</td></tr><tr><td><code>(( … ))</code></td><td>arithmetic: <code>(( n &gt; 3 ))</code></td></tr></table>
+<h3>Numbers, text, files</h3>
+<table class="t"><tr><th>Numbers</th><th>Text</th><th>Files</th></tr><tr><td><code>-eq</code> equal</td><td><code>=</code> same</td><td><code>-e</code> exists</td></tr><tr><td><code>-ne</code> not equal</td><td><code>!=</code> different</td><td><code>-f</code> is a file</td></tr><tr><td><code>-lt</code> less</td><td><code>-z</code> is empty</td><td><code>-d</code> is a folder</td></tr><tr><td><code>-le</code> less or equal</td><td><code>-n</code> is not empty</td><td><code>-r -w -x</code> may I?</td></tr><tr><td><code>-gt</code> greater</td><td><code>&lt; &gt;</code> in the alphabet, in <code>[[ ]]</code></td><td><code>-s</code> has content</td></tr><tr><td><code>-ge</code> greater or equal</td><td></td><td><code>a -nt b</code> is newer</td></tr></table>
+<p><code>!</code> in front turns the answer around. Combine two tests with <code>&amp;&amp;</code> and <code>||</code>.</p>
+</notes>
+<worked><goal>Try the tests, then write a script that grades a mark.</goal>
+<step><cmd>[ 5 -gt 3 ]; echo $?; [ 5 -lt 3 ]; echo $?</cmd>A test prints nothing. Its answer is the exit status: 0 for yes, 1 for no.</step>
+<step><cmd>[ -d docs ] &amp;&amp; echo "a folder"; [ -f docs ] || echo "not a file"</cmd>Tests on files.</step>
+<step><cmd>r=23f1000123; if [[ $r =~ ^[0-9]{2}f[0-9]{7}$ ]]; then echo valid; fi</cmd>A regex test, without quotes around the pattern.</step>
+<step><cmd>cat &gt; grade.sh &lt;&lt; 'EOF'
+#!/bin/bash
+m=$1
+if (( m &gt;= 90 )); then echo "S"
+elif (( m &gt;= 40 )); then echo "pass"
+else echo "fail"
+fi
+EOF
+bash grade.sh 95; bash grade.sh 40; bash grade.sh 12</cmd>The first condition that is true wins, and the rest is skipped.</step>
+<step><cmd>if grep -q banana fruits.txt; then echo "found"; fi</cmd>No bracket at all: a normal command decides.</step>
+</worked>
+<trap><bad>if [$a = $b]</bad><good>if [ "$a" = "$b" ]</good><code>[</code> is a command, so it needs spaces around it. And without quotes, an empty value leaves a hole: <code>[ = 5 ]</code>.</trap>
+<trap><bad>[ 10 &gt; 9 ]</bad><good>[ 10 -gt 9 ]</good>Inside <code>[ ]</code> the <code>&gt;</code> is a redirection: you just made a file called 9.</trap>
+<trap><b><code>=</code> compares text, <code>-eq</code> compares numbers.</b> <code>[ 07 = 7 ]</code> is false, <code>[ 07 -eq 7 ]</code> is true.</trap>
+<take>if asks a command. 0 means yes. -gt and friends for numbers, = for text.</take>
+<ask><q>Which test is true when $f is the name of an existing folder?</q><opt>[ -f "$f" ]</opt><opt ok>[ -d "$f" ]</opt><opt>[ -z "$f" ]</opt><opt>[ "$f" -eq 1 ]</opt><why>-d asks for a directory. -f is only true for ordinary files.</why></ask>
+<ask><q>What is wrong with  if [ $name = Asha ]  when name is empty?</q><opt>Nothing</opt><opt>It is true</opt><opt ok>The shell sees [ = Asha ] and complains</opt><opt>It deletes the variable</opt><why>An empty value without quotes disappears completely. Write "$name".</why></ask>
+</lesson>
+
+<lesson id="scripting/case">
+<h>case and select: one of many</h>
+<sum>Compare one value with a list of patterns, or show a menu.</sum>
+<picture>A telephone menu. "For English press 1, for Hindi press 2, for everything else stay on the line."</picture>
+<notes>
+<pre class="diagram">case "$answer" in
+  y|yes)    echo "go on" ;;
+  n|no)     echo "stop" ;;
+  *.txt)    echo "a text file" ;;
+  *)        echo "anything else" ;;
+esac</pre>
+<p>The patterns are wildcards, as for file names, and <code>|</code> means "or". <mark>The first pattern that fits is used, and then case is finished.</mark> That is why <code>*</code>, which fits everything, must be the last one. <code>;;</code> ends each branch, and <code>esac</code> is <code>case</code> backwards.</p>
+<h3>select: a menu for free</h3>
+<p><code>select x in a b c; do … done</code> prints a numbered list, asks, and puts the chosen item into <code>x</code> and the typed text into <code>REPLY</code>. It asks again and again until you say <code>break</code>. The question mark comes from the variable <code>PS3</code>.</p>
+</notes>
+<worked><goal>Sort files by their ending, then build a small menu.</goal>
+<step><cmd>kind() { case "$1" in *.txt|*.md) echo "$1: text" ;; *.csv) echo "$1: table" ;; *) echo "$1: other" ;; esac; }
+for f in notes.txt scores.csv hello.sh; do kind "$f"; done</cmd>Three patterns, and the last one catches the rest.</step>
+<step><cmd>d=6; case $d in [1-5]) echo "class" ;; 6|7) echo "weekend" ;; esac</cmd>Lists and ranges work, too.</step>
+<step><cmd>PS3="Which one? "; select x in tea coffee; do echo "One $x"; break; done</cmd><out>1) tea
+2) coffee
+Which one? 2
+One coffee</out>You type a number and get the item.</step>
+</worked>
+<trap><b>A forgotten <code>;;</code></b> gives "syntax error near unexpected token". Every branch needs one.</trap>
+<trap><b>A <code>*)</code> at the top swallows everything.</b> Put it at the bottom.</trap>
+<take>First match wins, * comes last, esac closes.</take>
+<ask><q>case b in a|b) echo 1;; b) echo 2;; *) echo 3;; esac  prints what?</q><opt ok>1</opt><opt>2</opt><opt>1 and 2</opt><opt>3</opt><why>b fits the first pattern, and case stops after the first match.</why></ask>
+</lesson>
+
+<lesson id="scripting/loops">
+<h>Loops: do it again</h>
+<sum>Once for each item, as long as something is true, or once for each line of a file.</sum>
+<picture>Stamping a pile of forms. "For each form: stamp it." Or: "While there are forms on the table: stamp one." The work is the same, only the way of counting differs.</picture>
+<notes>
+<table class="t"><tr><td><code>for x in a b c; do …; done</code></td><td>once per item: words, files <code>*.txt</code>, numbers <code>{1..5}</code>, output <code>$(…)</code></td></tr><tr><td><code>for ((i=0; i&lt;5; i++)); do</code></td><td>with a counter, as in C</td></tr><tr><td><code>while cmd; do …; done</code></td><td>as long as the command works</td></tr><tr><td><code>until cmd; do …; done</code></td><td>as long as it fails</td></tr></table>
+<h3>Leave early</h3>
+<p><code>break</code> ends the loop. <code>continue</code> skips the rest and goes on with the next round. With loops inside loops, <code>break 2</code> leaves two of them.</p>
+<h3>Read a file line by line</h3>
+<pre class="diagram">while IFS= read -r line; do
+  echo "$line"
+done &lt; file.txt</pre>
+<p><mark>This is the safe way.</mark> <code>-r</code> leaves backslashes alone, <code>IFS=</code> keeps spaces at the start. <code>IFS=,</code> splits at commas, so <code>while IFS=, read -r name subject marks</code> reads a CSV file.</p>
+<p>The output of a whole loop can be redirected or piped: <code>done &gt; out.txt</code>, <code>done | sort</code>.</p>
+</notes>
+<worked><goal>Go through files, numbers, and the lines of a table.</goal>
+<step><cmd>for f in *.txt; do echo "$f: $(wc -l &lt; "$f")"; done</cmd>Once per file.</step>
+<step><cmd>for ((i=1, j=5; i&lt;j; i++, j--)); do echo "$i $j"; done</cmd>Two counters that meet in the middle.</step>
+<step><cmd>n=1; until (( n &gt; 100 )); do n=$((n * 3)); done; echo $n</cmd>Go on until it is bigger than 100.</step>
+<step><cmd>for i in {1..6}; do (( i % 2 )) &amp;&amp; continue; (( i &gt; 4 )) &amp;&amp; break; echo $i; done</cmd>Skip odd numbers, stop after 4.</step>
+<step><cmd>while IFS=, read -r name sub marks; do echo "$name got $marks"; done &lt; scores.csv | head -n 3</cmd>One line per round, already split into three variables.</step>
+</worked>
+<trap><bad>for line in $(cat f)</bad><good>while read -r line; do … done &lt; f</good>The first goes through <b>words</b>, not lines.</trap>
+<trap><b>Variables set in <code>cmd | while …</code> are lost.</b> Each part of a pipe runs in its own shell. Feed the loop with <code>&lt; file</code> after <code>done</code>.</trap>
+<trap><b>An endless loop</b> is a condition that never changes, for example a forgotten <code>((i++))</code>. <kbd>Ctrl</kbd> <kbd>C</kbd> stops it.</trap>
+<take>for goes through a list, while follows a condition, while read goes through lines.</take>
+<ask><q>What does  for i in 1 2 3; do [ $i = 2 ] &amp;&amp; continue; echo $i; done  print?</q><opt>1</opt><opt ok>1 and 3</opt><opt>1 2 3</opt><opt>3</opt><why>In the round with 2, continue skips the echo and the loop goes on.</why></ask>
+<ask><q>A file has 3 lines with 4 words each. How often does  for x in $(cat file)  run?</q><opt>1</opt><opt>3</opt><opt>4</opt><opt ok>12</opt><why>The shell splits the text at every space and line break, so you get words.</why></ask>
+</lesson>
+
+<lesson id="scripting/func">
+<h>Functions: your own commands</h>
+<sum>Give a name to a few lines, and call them like any other command.</sum>
+<picture>Teaching a friend "make tea". You explain it once. From then on the two words are enough.</picture>
+<notes>
+<pre class="diagram">greet() {
+  local name=$1
+  echo "Hello, $name"
+}
+greet Asha</pre>
+<p>A function gets its arguments like a script: <code>$1</code>, <code>$#</code>, <code>"$@"</code>. It must be defined <b>before</b> the line that calls it.</p>
+<h3>Give something back</h3>
+<table class="t"><tr><td>a <b>result</b></td><td>print it, and catch it with <code>x=$(f 3)</code></td></tr><tr><td><b>yes or no</b></td><td><code>return 0</code> or <code>return 1</code>, and use it in <code>if f; then</code></td></tr></table>
+<p><mark><code>return</code> does not return a value.</mark> It sets the exit status, a number from 0 to 255.</p>
+<h3>local</h3>
+<p>Variables in a function are visible everywhere, unless you write <code>local</code>. Use it for everything that only the function needs.</p>
+<h3>A library</h3>
+<p>Put functions you need often into a file and load it with <code>source mylib.sh</code>.</p>
+</notes>
+<worked><goal>One function that gives a result, and one that answers yes or no.</goal>
+<step><cmd>square() { echo $(( $1 * $1 )); }; x=$(square 7); echo "x is $x"</cmd>A result is printed by the function and caught with <code>$( )</code>.</step>
+<step><cmd>is_even() { (( $1 % 2 == 0 )); }; if is_even 10; then echo "even"; fi</cmd>The status of the last command is the status of the function.</step>
+<step><cmd>n=1; bump() { n=99; }; bump; echo $n</cmd>Without <code>local</code> the function changed our variable.</step>
+<step><cmd>n=1; bump() { local n=99; }; bump; echo $n</cmd>With <code>local</code> it has its own.</step>
+</worked>
+<trap><bad>f() { return "hello"; }</bad><good>f() { echo "hello"; }</good>return takes only a number.</trap>
+<trap><b><code>exit</code> in a function ends the whole script</b>, not only the function. Use <code>return</code>.</trap>
+<take>echo gives a result, return gives yes or no, local keeps things private.</take>
+<ask><q>How do you call the function add with 2 and 3?</q><opt>add(2, 3)</opt><opt ok>add 2 3</opt><opt>add() 2 3</opt><opt>$add 2 3</opt><why>A function is called like a command: the name, then arguments with spaces between them.</why></ask>
+<ask><q>f() { echo 5; return 2; }; x=$(f)  What is in x?</q><opt ok>5</opt><opt>2</opt><opt>5 2</opt><opt>Nothing</opt><why>$( ) catches what is printed. The 2 is in $? instead.</why></ask>
+</lesson>
+
+<lesson id="scripting/math">
+<h>Arithmetic, and more ways to calculate</h>
+<sum>Whole numbers in the shell itself, decimals with bc.</sum>
+<picture>Counting on your fingers is quick, but it only works for whole numbers. For 7 divided by 2 you take out a calculator.</picture>
+<notes>
+<table class="t"><tr><td><code>$(( a + b ))</code></td><td>gives a number you can use anywhere. <b>Use this one.</b></td></tr><tr><td><code>(( n++ ))</code></td><td>changes a variable, gives nothing back</td></tr><tr><td><code>let "a = 5 + 3"</code></td><td>older form of the same</td></tr><tr><td><code>expr 5 + 3</code></td><td>an old separate program; needs spaces, and <code>\*</code> for times</td></tr><tr><td><code>$[ 5 + 3 ]</code></td><td>outdated, but you will meet it</td></tr></table>
+<p>Inside <code>(( ))</code> variables need no <code>$</code>. The operators are <code>+ - * / %</code> and <code>**</code> for powers. <mark><code>/</code> throws the decimals away</mark>: 7 / 2 is 3. <code>%</code> gives what is left over: 1.</p>
+<h3>Decimals: bc</h3>
+<p><code>bc</code> reads a calculation from its input. <code>scale=2</code> sets the number of decimals. <code>bc -l</code> loads mathematical functions and calculates with 20 decimals.</p>
+<h3>expr can also handle text</h3>
+<table class="t"><tr><td><code>expr length word</code></td><td>number of characters</td></tr><tr><td><code>expr substr word 2 3</code></td><td>3 characters from position 2</td></tr><tr><td><code>expr index word aeiou</code></td><td>position of the first of these characters</td></tr></table>
+</notes>
+<worked><goal>Calculate an average, first the wrong way and then the right way.</goal>
+<step><cmd>a=7; b=2; echo $((a / b)) $((a % b)) $((a ** b))</cmd>Whole part, remainder, power.</step>
+<step><cmd>echo "scale=2; 7 / 2" | bc</cmd>With two decimals.</step>
+<step><cmd>sum=0; n=0; for m in 82 67 95; do ((sum += m)); ((n++)); done; echo $sum $n</cmd>Add up and count.</step>
+<step><cmd>echo $((sum / n)); echo "scale=2; $sum / $n" | bc</cmd>The shell alone cuts it off. <code>bc</code> does not.</step>
+<step><cmd>d=$(bc -l &lt;&lt; EOF
+scale=5
+(2.5 + 3.2)^4
+EOF
+); echo $d</cmd>A longer calculation in a heredoc, with the result in a variable.</step>
+<step><cmd>expr 5 '*' 3; expr length "system"; expr substr system 1 3</cmd>The old tool. The star must be quoted, or it becomes a list of files.</step>
+</worked>
+<trap><b>A number that begins with 0 is octal.</b> <code>$((08 + 1))</code> is an error. Force base ten: <code>$((10#08 + 1))</code></trap>
+<trap><b><code>((n++))</code> has status 1 when n was 0</b>, because the value 0 counts as "no". With <code>set -e</code> this ends your script.</trap>
+<take>$(( )) for whole numbers, bc for decimals.</take>
+<ask><q>What is $(( 17 / 5 )) ?</q><opt>3.4</opt><opt ok>3</opt><opt>4</opt><opt>2</opt><why>The shell only knows whole numbers, and it cuts off the rest. It does not round.</why></ask>
+<ask><q>How do you find out whether n is even?</q><opt>(( n / 2 ))</opt><opt ok>(( n % 2 == 0 ))</opt><opt>(( n ** 2 ))</opt><opt>[ n = even ]</opt><why>% gives the remainder. An even number divided by 2 leaves 0.</why></ask>
+</lesson>
+
+<lesson id="scripting/getopts">
+<h>Options, eval and exec</h>
+<sum>Let your script understand -v and -o file, like the real tools do.</sum>
+<picture>An order with extras: "tea, no sugar, large cup". The extras can come in any order, and one of them needs a value.</picture>
+<notes>
+<p><code>getopts "vo:" opt</code> looks at the arguments one option at a time. The text lists the letters that are allowed. <mark>A colon after a letter means: this one needs a value</mark>, and you find it in <code>$OPTARG</code>.</p>
+<pre class="diagram">while getopts "vo:" opt; do
+  case $opt in
+    v) verbose=1 ;;
+    o) out=$OPTARG ;;
+    *) echo "Usage: $0 [-v] [-o file] name" &gt;&amp;2; exit 1 ;;
+  esac
+done
+shift $((OPTIND - 1))</pre>
+<p>The last line drops the options that have been read. Then <code>$1</code> is the first real argument.</p>
+<h3>eval and exec</h3>
+<table class="t"><tr><td><code>eval "$text"</code></td><td>treat a text as a command line and run it. Then the script goes on.</td></tr><tr><td><code>exec program</code></td><td>replace the shell by the program. It does not come back, unless the program could not be started.</td></tr><tr><td><code>exec &gt; log.txt</code></td><td>without a program: redirect the output of the rest of the script</td></tr></table>
+</notes>
+<worked><goal>A script with one switch and one option that takes a value.</goal>
+<step><cmd>cat &gt; opt.sh &lt;&lt; 'EOF'
+#!/bin/bash
+v=0; out=screen
+while getopts "vo:" opt; do
+  case $opt in
+    v) v=1 ;;
+    o) out=$OPTARG ;;
+    *) echo "Usage: opt.sh [-v] [-o file] name"; exit 1 ;;
+  esac
+done
+shift $((OPTIND - 1))
+echo "v=$v out=$out name=$1"
+EOF
+bash opt.sh -v -o res.txt data.csv</cmd>Both options and the name were understood.</step>
+<step><cmd>bash opt.sh -vo res.txt data.csv</cmd>Letters may be joined, as with <code>ls -la</code>. You get this for free.</step>
+<step><cmd>bash opt.sh data.csv</cmd>No options: the defaults are used.</step>
+<step><cmd>c="echo one two"; eval "$c | wc -w"</cmd><code>eval</code> reads the finished text again, so the pipe in it works.</step>
+</worked>
+<trap><b>Never <code>eval</code> text that somebody else typed.</b> If it contains <code>; rm -rf ~</code>, that runs too.</trap>
+<trap><b>getopts stops at the first word that is not an option.</b> <code>opt.sh data.csv -v</code> does not see the <code>-v</code>.</trap>
+<take>A colon after the letter means it takes a value, and OPTARG holds it.</take>
+<ask><q>getopts "ab:c" x . Which option needs a value?</q><opt>a</opt><opt ok>b</opt><opt>c</opt><opt>All of them</opt><why>The colon stands behind the b.</why></ask>
+<ask><q>What happens to the lines after  exec ls  in a script?</q><opt>They run as usual</opt><opt>They run first</opt><opt ok>They never run</opt><opt>They run twice</opt><why>exec replaces the shell by ls. When ls ends, there is no shell left to go on.</why></ask>
+</lesson>

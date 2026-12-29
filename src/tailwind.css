@@ -1,0 +1,14 @@
+/* Source of src/css/99-tailwind.css. Only needed when you add new tw: classes in src/app. Rebuild with
+     npx @tailwindcss/cli -i src/tailwind.css -o src/css/99-tailwind.css --minify
+   Every class starts with tw: so it never meets a class of the book. The colours are the names from 1-base.css. */
+@import "tailwindcss/theme" layer(theme) prefix(tw);
+@import "tailwindcss/utilities" prefix(tw) source(none);
+@source "./app";
+@custom-variant hover (&:hover);
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--bg); --color-panel: var(--panel); --color-ink: var(--ink); --color-muted: var(--ink2);
+  --color-line: var(--line); --color-accent: var(--accent); --color-soft: var(--accent-soft); --color-plum: var(--accent2);
+  --color-tint: var(--cover); --color-rail: var(--rail); --color-pop: var(--pop); --color-on: var(--on-accent);
+  --font-title: var(--title); --font-code: var(--mono);
+}

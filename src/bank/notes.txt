@@ -1,0 +1,1787 @@
+# 1 Linux command line basics
+
+## 1a Files, permissions and links
+lessons: essentials/files essentials/perms essentials/inode
+One line of `ls -l` tells you nearly everything about a file: its type, permissions, links, owner and size.
+
+### Read a line of ls -l
+```
+drwxr-xr-x 5 user staff 12288 Nov 25 10:00 Documents
+```
+
+| `d` | the first character, the type of the file |
+| `rwx` `r-x` `r-x` | three groups of three: user (owner), group, others |
+| `5` | number of hard links |
+| `user` `staff` | the owner, then the group |
+| `12288` | size in bytes |
+| `Nov 25 10:00` | when it was last changed |
+
+### File types
+| `-` | regular file |
+| `d` | directory |
+| `l` | symbolic link |
+| `c` / `b` | character / block device |
+| `s` / `p` | socket / named pipe |
+
+### Permissions in numbers
+`r` = 4, `w` = 2, `x` = 1. Add them up for each group, then write the three digits side by side.
+
+```run
+$ touch notes.sh
+$ chmod 754 notes.sh; stat -c '%a %A' notes.sh
+754 -rwxr-xr--
+$ chmod g+w,o= notes.sh; stat -c '%a %A' notes.sh
+770 -rwxrwx---
+```
+
+| `u` `g` `o` `a` | user, group, others, all |
+| `+` `-` `=` | give, take away, keep exactly this |
+| `r` on a directory | you can see the names inside (`ls`) |
+| `w` on a directory | you can create, delete and rename files inside |
+| `x` on a directory | you can go inside with `cd` |
+
+### Hard link and symbolic link
+A hard link is a second name for the same inode. A symbolic link only remembers a path.
+
+```run
+$ echo hello > a.txt
+$ ln a.txt hard; ln -s a.txt soft
+$ stat -c '%h links  %n' a.txt
+2 links  a.txt
+$ rm a.txt
+$ cat hard
+hello
+$ cat soft
+cat: soft: No such file or directory
+```
+
+| `ls -i` | inode number |
+| `ln a b` | hard link, the link count goes up by 1 |
+| `ln -s a b` | symbolic link, the link count stays the same |
+
+! When the original is deleted, a hard link still works and a symbolic link is broken.
+! You cannot make a hard link to a directory, but a symbolic link is fine.
+! Permission numbers have three digits: the first is always the owner, the middle one the group, the last one others.
+
+### Also good to know
+| `stat f` | everything about the file: inode, links, size, all three times |
+| `du -sh dir` | how much space a directory takes |
+| `df -h` | how much space is free on each disk |
+| `/proc`, `/sys` | directories that live in memory, not on the disk |
+
+## 1b Wildcards and basic commands
+lessons: pattern/glob essentials/view
+Bash opens up `*`, `?`, `[ ]` and `{ }` before the command starts. The command gets the finished names, never the pattern.
+
+### Wildcards: match files that exist
+| `*` | any number of characters, even none |
+| `?` | exactly one character |
+| `[abc]` | one of these |
+| `[a-c]` | one character from this range |
+| `[!abc]` | one character that is not one of these |
+
+```run
+$ touch a.txt ab.txt abc.txt b1.log
+$ echo ?.txt
+a.txt
+$ echo a*
+a.txt ab.txt abc.txt
+$ echo [!a]*
+b1.log
+$ echo *.pdf
+*.pdf
+```
+
+! If no file matches, the pattern stays as it is, like `*.pdf` here.
+! `*` does not match hidden files such as `.bashrc`.
+
+### Braces: make names, files need not exist
+```run
+$ echo {a,b}{1,2}
+a1 a2 b1 b2
+$ echo file{1..3}.txt
+file1.txt file2.txt file3.txt
+$ echo {a,b{1..3},c}
+a b1 b2 b3 c
+$ mkdir -p site/{css,js}/{old,new}; ls site site/css
+site:
+css
+js
+
+site/css:
+new
+old
+```
+
+! No spaces around the commas inside braces, or nothing is expanded.
+! Braces make names without looking at any file. Wildcards give only files that exist.
+
+### && and || with basic commands
+```run
+$ mkdir d1 && echo made
+made
+$ mkdir d1 2> /dev/null && echo made || echo failed
+failed
+```
+
+### Basic commands
+| `pwd`, `cd`, `cd -`, `cd ..` | where am I, go there, go back to the last directory, go one up |
+| `ls -a`, `ls -ld dir` | hidden files too; the directory itself instead of its contents |
+| `cp -r a b` | copy a directory, `-r` is needed |
+| `mv a b` | move or rename, no `-r` needed for directories |
+| `rm -r`, `rm -i` | delete a directory; ask before each delete |
+| `file f` | what type of file it is |
+| `free -h` | how much memory is free |
+| `less f` | read a long file page by page, forwards and backwards |
+| `head -n 5`, `tail -n 5` | the first 5, the last 5 lines |
+| `wc -l`, `wc -w`, `wc -c` | lines, words, bytes |
+
+### Help commands
+| `man ls` | the full manual |
+| `whatis ls` | one line on what it does |
+| `apropos copy` = `man -k copy` | find a command by a word |
+| `which ls` | where the file of the command is |
+| `type cd` | builtin, alias or file: it tells you which |
+
+### Also good to know
+| `cal`, `ncal` | calendar of the month |
+| `date -R` | date in the format used in emails |
+| `uname -a` | information on the kernel and the machine |
+| `rmdir d` | deletes a directory only if it is empty |
+
+# 2 Editors, networking and SSH
+
+## 2a vi, nano, emacs and ed
+lessons: editors/vim editors/nano editors/ed
+Most editor questions ask which key does what. Understand the modes of vi first.
+
+### vi: three modes
+| Command mode | You start here. Keys do not type text, they do things |
+| Insert mode | Enter with `i`, `a` or `o`, go back with `Esc` |
+| Ex mode | Press `:` in command mode, as in `:wq` |
+
+### vi: insert, delete, copy
+| `i` / `a` | type before / after the cursor |
+| `I` / `A` | type at the start / end of the line |
+| `o` / `O` | open a new line below / above |
+| `x`, `3x` | delete 1 or 3 characters |
+| `dw`, `2dw` | delete 1 or 2 words |
+| `dd`, `8dd` | delete 1 or 8 lines |
+| `D` | delete from the cursor to the end of the line |
+| `yy`, `3yy` | copy lines |
+| `p` | paste after the cursor |
+| `r`, `R` | replace one character; keep replacing until `Esc` |
+| `cw`, `cc` | change a word, change the whole line |
+| `u` | undo |
+
+### vi: move and search
+| `0`, `$` | start of the line, end of the line |
+| `w`, `b` | next word, previous word |
+| `1G`, `G`, `10G` | first line, last line, line 10 |
+| `Ctrl+f`, `Ctrl+b` | one screen forward, one screen back |
+| `/word`, `?word` | search forwards, search backwards |
+| `n`, `N` | next match, next match in the other direction |
+
+### vi: ex commands
+| `:w`, `:q`, `:wq` or `:x`, `:q!` | save, quit, both, quit without saving |
+| `:s/old/new/` | the first match in this line |
+| `:10,20s/old/new/g` | lines 10 to 20, all matches |
+| `:%s/old/new/gci` | the whole file; `c` = ask each time, `i` = ignore case |
+| `:g/word/d` | delete the lines that contain word |
+| `:v/word/d` | delete the lines that do not contain word |
+| `:se nu`, `:se nonu` | show line numbers, hide them |
+
+! Without `g` only the first match in each line changes. Without `%` only the current line changes.
+! `:g` and `:v` are opposites. After `:v/word/d` only the lines with word are left.
+
+### emacs: C- is Ctrl, M- is Alt
+| `C-a`, `C-e` | start of the line, end of the line |
+| `C-f`, `C-b` | one character forward, back |
+| `C-n`, `C-p` | next line, previous line |
+| `M-f`, `M-b` | one word forward, back |
+| `M-<`, `M->` | start of the file, end of the file |
+| `C-k`, `C-y` | cut to the end of the line, paste |
+| `C-s`, `C-r` | search forwards, search backwards |
+| `C-x C-s`, `C-x C-c` | save, close |
+| `M-x goto-line` | go to a line number |
+
+### nano
+| `Ctrl+K`, `Ctrl+U` | cut a line, paste |
+| `Alt+R` or `Ctrl+\` | search and replace |
+| `Ctrl+W` | search |
+| `Ctrl+O`, `Ctrl+X` | save, close |
+| `Ctrl+A`, `Ctrl+E` | start of the line, end of the line |
+
+### ed: line editor
+| `P` | show a prompt |
+| `,p` or `%p` | print the whole file |
+| `2,3p` | lines 2 and 3 |
+| `a`, `i`, `c`, `d` | add after, insert before, change, delete. A single `.` ends your typing |
+| `w`, `q` | save, quit |
+
+! vi, emacs and nano fill the whole screen. ed works line by line, and sed uses commands much like it.
+
+### Also good to know
+| `vi -b file` | binary mode, shows the `^M` that Windows leaves |
+| `:%s/^M//g` | removes those `^M` (type it with `Ctrl+V` and then `Ctrl+M`) |
+| `5,6j` in ed | join lines 5 and 6 |
+
+## 2b Networking and SSH
+lessons: network/ip network/ports network/ssh
+Two kinds of question come up here: which command tells you what, and in which order to check when a connection fails.
+
+### Network commands
+| `ping host` | can I reach the machine or not |
+| `traceroute host` | every hop on the way and how long it took |
+| `dig name` | the full DNS answer |
+| `dig +short name` | only the IP address |
+| `dig -x IP`, `nslookup IP` | from an IP address to a name (reverse lookup) |
+| `netstat -tuln`, `ss -tuln` | open (listening) ports |
+| `netstat -an \| grep ESTABLISHED` | connections that are active now |
+| `ip a`, `ifconfig` | the IP addresses of your own machine |
+| `nmap host` | scan the open ports of another machine |
+| `whois name` | who a domain is registered to |
+| `wget URL` | download a file |
+
+### Important ports
+| `21`, `22` | ftp, ssh (scp uses 22 too) |
+| `25`, `53` | smtp mail, DNS |
+| `80`, `443` | http, https |
+| `631`, `3306` | printing with cups, MySQL |
+
+### Addresses
+| IPv4 address | 32 bits, which is 4 numbers from 0 to 255 |
+| Port number | 16 bits, 0 to 65535 |
+| `10.0.0.0/8` | private, class A |
+| `172.16.0.0/12` | private, class B |
+| `192.168.0.0/16` | private, class C |
+| `127.0.0.0/8` | localhost, your own machine |
+
+### ping and its exit code
+| `0` | an answer came |
+| `1` | no answer from the machine |
+| `2` | another error, for example the host name was not found |
+
+### Web server not opening: check in this order
+First, can you reach the machine (`ping`)? Then DNS (`dig`), then whether the service is running, then whether its port is open (`ss -tuln`), and at last the firewall (`ufw status`).
+
+### SSH
+| `ssh user@host` | log in to a remote machine |
+| `ssh -p 2222 user@host` | on another port |
+| `scp f user@host:/path` | copy a file |
+| `ssh-keygen` | make a public and a private key |
+| `ssh-copy-id user@host` | put your public key on the server |
+| `~/.ssh/authorized_keys` | on the server: which public keys may come in |
+| `~/.ssh/known_hosts` | on your machine: which servers you already know |
+| `chmod 600 ~/.ssh/id_rsa` | only the owner can read the private key, or else ssh refuses it |
+| `ssh-keygen -R host` | remove an old server key, after "host identification changed" |
+
+! The private key never goes to the server, only the public key does.
+! For the port, `scp` uses a capital `-P` and `ssh` a small `-p`.
+
+### Also good to know
+| SELinux modes | `enforcing` (blocks), `permissive` (only logs), `disabled` |
+| `ls -Z`, `ps -Z` | show the SELinux context |
+| `sftp` | interactive file transfer over ssh |
+
+# 3 Pipes, redirection and processes
+
+## 3a Redirection, && and ||
+lessons: streams/fd process/chain streams/tee
+Every command has 3 channels: 0 input (stdin), 1 output (stdout), 2 errors (stderr). Redirection only changes where they lead.
+
+### Redirection
+| `> f` | output into a file, the old content is lost |
+| `>> f` | output added to the end of the file |
+| `2> f` | only errors into a file |
+| `> f 2>&1` or `&> f` | output and errors together in one file |
+| `< f` | take the input from a file |
+| `2> /dev/null` | throw the errors away |
+
+```run
+$ touch ok.txt
+$ ls ok.txt nofile > out.txt 2> err.txt
+$ cat out.txt
+ok.txt
+$ cat err.txt
+ls: cannot access 'nofile': No such file or directory
+```
+
+### The order matters
+Bash goes from left to right. `2>&1` means "send 2 to the place where 1 is going right now".
+
+```run
+$ ls nofile > both.txt 2>&1; cat both.txt
+ls: cannot access 'nofile': No such file or directory
+$ ls nofile 2>&1 > only.txt; echo "only.txt has $(wc -l < only.txt) lines"
+ls: cannot access 'nofile': No such file or directory
+only.txt has 0 lines
+```
+
+! With `2>&1 > f` errors stay on the screen, because 1 was still going to the screen at that moment.
+! `> f` empties the file before the command even starts. That is why `sort f > f` leaves an empty file.
+! Only stdout goes through a pipe. To send errors too, write `2>&1 |` or `|&`.
+
+### ; && and ||
+| `a ; b` | both run, even if `a` fails |
+| `a && b` | `b` runs only if `a` succeeds (exit status 0) |
+| `a \|\| b` | `b` runs only if `a` fails |
+
+```run
+$ false && echo A || echo B
+B
+$ true || echo A && echo B
+B
+```
+
+Read from left to right and keep the last exit status in mind. In `true || echo A` the echo does not run, but the status is still 0, and so `B` is printed.
+
+! `a && b || c` is not a real if-else. If `a` succeeds and `b` fails, `c` runs as well.
+
+### grep, diff and their exit status
+| `grep` | 0 found, 1 not found, 2 error |
+| `diff a b` | 0 the same, 1 different, 2 error |
+
+```run
+$ echo linux > x; echo linux > y; diff x y; echo $?
+0
+$ grep -q unix x || echo "not found"
+not found
+```
+
+`grep -q` prints nothing, it only gives an exit status. So a pipe after it hands an empty input to the next command.
+
+### tee: save and show together
+```run
+$ echo hi | tee t1.txt t2.txt | wc -c
+3
+$ cat t1.txt
+hi
+```
+
+| `tee f` | into the file, and on to the screen (or the next pipe) |
+| `tee -a f` | add to the end of the file |
+
+### Save stdout and bring it back
+| `exec 3>&1` | remember in 3 where 1 is going |
+| `exec > log.txt` | from now on the output of the whole script goes to a file |
+| `exec 1>&3 3>&-` | 1 back to the screen, close 3 |
+
+```run
+$ exec 3>&1; exec > log.txt; echo hidden; exec 1>&3 3>&-; echo shown
+shown
+$ cat log.txt
+hidden
+```
+
+### Also good to know
+| `cat > f` | write a file from the keyboard, `Ctrl+D` ends it |
+
+## 3b Pipes and filters
+lessons: streams/pipe pattern/sort pattern/tr
+A pipe makes the output of one command the input of the next. Nearly every data question is a chain of these small filters.
+
+### The filters
+| `sort` | put lines in order |
+| `sort -n`, `-r`, `-u` | by number, in reverse, without duplicates |
+| `sort -t, -k2,2nr` | split at commas, sort by column 2 as numbers, largest first |
+| `uniq -c`, `-d`, `-u` | with a count, only repeated ones, only single ones |
+| `cut -d, -f1,3` | split at commas, take fields 1 and 3 |
+| `cut -c5,7` | characters 5 and 7 |
+| `tr a-z A-Z` | change characters one by one |
+| `tr -d '\r'`, `tr -s ' '` | delete; squeeze repeats into one |
+| `head -n 10`, `tail -n 5` | the first 10, the last 5 |
+| `head -n -2` | everything except the last 2 |
+| `tail -n +2` | from line 2 to the end, which skips the header |
+| `comm -12 a b` | lines that are in both sorted files |
+| `paste -d, a b` | the lines of two files side by side |
+
+### Count and rank: the most common pipeline
+```run
+$ cat cmds
+ls
+cd
+ls
+git
+ls
+cd
+$ sort cmds | uniq -c | sort -nr | head -n 2
+      3 ls
+      2 cd
+```
+
+! `uniq` only joins equal lines that are neighbours. Without `sort` before it, duplicates remain.
+
+```run
+$ uniq cmds | wc -l
+6
+$ sort -u cmds | wc -l
+3
+```
+
+### Print lines from the middle
+```run
+$ seq 20 | sed -n '4,7p' | tr '\n' ' '
+4 5 6 7 
+$ seq 20 | head -n 7 | tail -n 4 | tr '\n' ' '
+4 5 6 7 
+$ seq 20 | awk 'NR>=4 && NR<=7' | tr '\n' ' '
+4 5 6 7 
+```
+
+! From 4 to 7 there are 4 lines, not 3: last - first + 1.
+! `sed 10q` gives 10 lines and `sed 11q` gives 11.
+
+### tr works on characters, not words
+```run
+$ echo "bad cab" | tr abc xyz
+yxd zxy
+$ echo hello | tr -d l
+heo
+```
+
+### xargs: input becomes arguments
+```run
+$ seq 5 | xargs -n 2 echo
+1 2
+3 4
+5
+$ printf 'a\nb\n' | xargs -I{} echo "file {}.txt"
+file a.txt
+file b.txt
+```
+
+| `xargs -n 3` | 3 arguments at a time |
+| `xargs -I{} cmd {}` | put one line in place of `{}` |
+| `xargs -L 1` | one line at a time |
+| `find … -print0 \| xargs -0` | works even when names contain spaces |
+
+### Also good to know
+| `cut -c -4` | the first 4 characters |
+| `sort -t';' -k3` | split at semicolons, sort by everything from column 3 on |
+
+## 3c Packages
+lessons: software/apt software/dpkg
+On Ubuntu software comes through `apt`. `apt` downloads it together with what it depends on. `dpkg` works directly with `.deb` files and with packages that are installed.
+
+### apt
+| `apt update` | only refresh the list of packages |
+| `apt upgrade` | install newer versions of what you have |
+| `apt install pkg` | install, with everything it needs |
+| `apt remove pkg` | remove, but keep the config files |
+| `apt purge pkg` | remove together with the config files |
+| `apt autoremove` | remove dependencies nobody needs any more |
+| `apt clean` | delete the downloaded `.deb` files |
+| `apt-cache search word` | search for a package |
+| `apt-mark hold pkg` | stop this package from being updated |
+| `apt-mark unhold pkg` | let it be updated again |
+
+! `update` installs nothing. Software changes with `upgrade`.
+
+### dpkg
+| `dpkg -l 'pat*'` | list of installed packages |
+| `dpkg -L pkg` | all files of a package |
+| `dpkg -S /bin/ls` | which package does this file belong to |
+| `dpkg -s pkg` | status of a package |
+| `dpkg -V pkg` | has any file of the package been changed |
+| `dpkg -i f.deb` | install a `.deb` file |
+
+! `-l` list, `-L` files, `-S` from file to package, `-s` status. Capital and small letters are different.
+
+### Names and checksums
+| `.deb` | Debian, Ubuntu. `package_version-revision_arch.deb` |
+| `.rpm` | Red Hat, Fedora, CentOS. `package-version-release.arch.rpm` |
+| `md5sum`, `sha1sum`, `sha256sum` | checksums of 128, 160 and 256 bits |
+
+```run
+$ echo data > f; sha256sum f | cut -c1-20
+6667b2d1aab6a00caa5a
+$ echo Data > f; sha256sum f | cut -c1-20
+dc4dad0cef184fb5f194
+```
+
+One character changed and the whole checksum is different. That is how you notice that a file was changed.
+
+### Also good to know
+| `/etc/apt/sources.list` | where apt downloads from |
+| `/var/lib/dpkg` | the database of dpkg |
+| `/etc/sudoers` | who may use `sudo` |
+| Package priorities | required, important, standard, optional, extra |
+
+## 3d Processes and jobs
+lessons: process/proc process/jobs process/kill
+Every running program is a process with its own number, the PID. Two things come up most: finding the right process to `kill`, and how long background `sleep`s take.
+
+### See processes
+| `ps -e` | all processes |
+| `ps -ef` | all, with the PID of the parent |
+| `ps aux` | all, with `%CPU` (column 3) and `%MEM` (column 4) |
+| `ps --forest`, `pstree` | who is a child of whom, drawn as a tree |
+| `top` | live, refreshes by itself |
+
+```
+USER PID %CPU %MEM VSZ RSS TTY STAT START TIME COMMAND
+```
+
+Remember the header of `ps aux`: `$1` user, `$2` PID, `$3` CPU, `$4` memory, `$10` total CPU time so far.
+
+### Find and kill
+```
+ps aux | awk 'NR>1 && $3 > 80 {print $2}' | xargs kill
+```
+
+| `kill PID` | signal 15 (TERM), asks it to stop |
+| `kill -9 PID` | signal 9 (KILL), forces it |
+| `killall name`, `pkill name` | by name |
+
+! Do not forget to drop the header: `NR>1` or `sed 1d`. Sort as numbers: `sort -nr`.
+! `kill` wants the PID. That is `$2`, while `$1` is the user.
+
+### Background jobs
+| `cmd &` | run in the background, the prompt comes back at once |
+| `$!` | PID of the last background process |
+| `$$` | PID of this shell itself |
+| `wait` | stay until all background jobs have finished |
+| `jobs`, `fg`, `bg` | list, bring to the front, continue in the background |
+| `Ctrl+Z`, `Ctrl+C` | pause (suspend), stop |
+
+### How long does it take
+```run
+$ SECONDS=0; sleep 1; sleep 2; echo "one by one: $SECONDS s"
+one by one: 3 s
+$ SECONDS=0; sleep 1 & sleep 2 & wait; echo "together: $SECONDS s"
+together: 2 s
+```
+
+! With `&` and `wait` the longest one decides, not the sum.
+! If `sleep 2 & wait` is inside a loop, every round takes 2 seconds, because `wait` is inside too.
+
+### Exit codes
+| `0` | success |
+| `1`, `2` | general error, wrong use |
+| `126`, `127` | found but may not run (permission), command not found |
+| `130`, `137` | stopped with `Ctrl+C`, stopped with `kill -9` |
+
+```run
+$ nosuchcmd 2> /dev/null; echo $?
+127
+```
+
+### Also good to know
+| `coproc cmd` | run in the background, with pipes to its input and output |
+| `!!`, `!50` | the last command, command number 50 of the history |
+
+# 4 Pattern matching
+
+## 4a Regex and grep
+lessons: pattern/bre pattern/ere grep/opts
+A regular expression is a pattern for text. In every question look at three things: how often something repeats, where it is tied down (`^`, `$`, `\b`), and whether it is BRE or ERE.
+
+### Symbols that work everywhere
+| `.` | any one character |
+| `*` | the thing before it, zero or more times |
+| `[abc]`, `[0-9]` | one of these characters |
+| `[^abc]` | one character that is not one of these |
+| `^`, `$` | start of the line, end of the line |
+| `\b` | edge of a word |
+| `\.` | a real dot |
+
+### BRE and ERE
+`grep` and `sed` use BRE. `grep -E`, `egrep`, `sed -E`, awk and `[[ =~ ]]` use ERE.
+
+| `\{2,4\}` | BRE: 2 to 4 times. In ERE `{2,4}` |
+| `\(ab\)` | BRE: a group. In ERE `(ab)` |
+| `+`, `?` | ERE: 1 or more, 0 or 1. In BRE `\+`, `\?` |
+| `a\|b` | ERE: a or b. In BRE `\\|` |
+
+```run
+$ echo aab | grep -o 'a\{2\}b'
+aab
+$ echo aab | grep -oE 'a{2}b'
+aab
+$ echo 'a{2}b' | grep -o 'a{2}b'
+a{2}b
+```
+
+! In BRE, `{ } ( ) + ? |` without a backslash are ordinary characters. This is the most common difference between the options.
+
+### Character classes
+| `[[:digit:]]`, `[[:alpha:]]`, `[[:alnum:]]` | digit, letter, either |
+| `[[:upper:]]`, `[[:lower:]]` | capital letters, small letters |
+| `[[:space:]]`, `[[:blank:]]` | any whitespace, only space and tab |
+| `[[:punct:]]`, `[[:xdigit:]]` | punctuation, hex digit |
+| `\w`, `\s` | letter, digit or underscore; whitespace |
+
+! `\d` does not work in grep or grep -E. Only in `grep -P`.
+
+### Back references: the same text again
+`\1` asks for exactly the text that the first group matched, once more.
+
+```run
+$ printf 'abba\nabca\n' | grep '\(.\)\(.\)\2\1'
+abba
+$ echo 'this is is it' | grep -oE '\b(\w+) \1\b'
+is is
+```
+
+| `\(.\)\(.\).\2\1` | a palindrome of 5 letters |
+| `^\(.*\)\1$` | the whole line is one part written twice |
+| `([0-9])\1` | the same digit twice in a row |
+
+### grep options
+| `-i`, `-v`, `-c` | ignore case, invert (lines that do not match), count lines |
+| `-n`, `-o` | with line numbers, only the part that matched |
+| `-w`, `-x` | whole word, whole line |
+| `-l`, `-L` | names of files that have it, names of files that do not |
+| `-r`, `-q` | search inside directories, print nothing |
+| `-A 2`, `-B 2`, `-C 2` | lines after, before, and on both sides of a match |
+
+```run
+$ printf 'to test\ntop\n' > g; grep -c t g; grep -o t g | wc -l
+2
+4
+$ echo 'cat atlas t' | grep -o 't.*'
+t atlas t
+```
+
+! `grep -c` counts lines, not matches. For matches use `grep -o … | wc -l`.
+! `*` takes the longest match it can get, so `t.*` runs to the end of the line.
+
+### Patterns that come again and again
+| `^[0-9]+$` | only digits |
+| `^([01][0-9]\|2[0-3]):[0-5][0-9]$` | time on a 24-hour clock |
+| `\b[0-9]{4}\b` | a number with exactly 4 digits |
+| `([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}` | MAC address |
+| `[0-9]{1,3}(\.[0-9]{1,3}){3}` | looks like IPv4. It accepts 999 too |
+| `^\$[0-9]+(\.[0-9]{2})?$` | a price, $400 or $3.45 |
+
+! Without `^` and `$` a pattern may match in the middle, so "12345" does contain 4 digits.
+! Inside `[ ]` a `.` is an ordinary dot. Put `-` first or last there.
+
+### Regex inside [[ ]]
+```run
+$ n=42; [[ $n =~ ^[0-9]+$ ]] && echo number
+number
+$ [[ file.txt == *.txt ]] && echo wildcard
+wildcard
+```
+
+! Do not put quotes around the regex after `=~`, or it becomes plain text. After `==` you write wildcards, not regular expressions.
+
+### Also good to know
+| `grep -F` | treat the pattern as plain text, not as a regex |
+| `grep -m 2` | stop after 2 matching lines |
+| BRE and ERE precedence | brackets, groups, repeats, one after another, `^ $`, and in ERE `\|` last of all |
+
+## 6a find
+lessons: utils/find
+`find <where> <conditions> <what to do>`. Conditions are joined with AND, and `find` goes into every subdirectory.
+
+### Conditions
+| `-type f`, `-type d`, `-type l` | file, directory, symbolic link |
+| `-name '*.txt'`, `-iname` | by name, by name without looking at case |
+| `-size +5M`, `-size -10k` | larger than 5 MB, smaller than 10 KB |
+| `-empty` | empty file or directory |
+| `-mtime -5`, `-mtime +7` | changed in the last 5 days, more than 7 days ago |
+| `-mmin -60` | changed in the last 60 minutes |
+| `-user name`, `-perm 644` | by owner, by permission |
+| `-maxdepth 1` | do not go into subdirectories |
+| `!`, `-o` | not, or |
+
+```run
+$ find f -type f -name '*.txt' | sort
+f/a.txt
+f/empty.txt
+$ find f -type f -iname '*.txt' | wc -l
+3
+$ find f -type f -empty | sort
+f/empty.txt
+f/run.sh
+$ find f -type f \( -name '*.txt' -o -name '*.sh' \) | wc -l
+3
+```
+
+! Keep the pattern in quotes: `-name '*.txt'`. Without them bash expands it first.
+! Use brackets `\( \)` with `-o`, or `-type f` belongs only to the first condition.
+! `-mtime +7` = older than 7 days, `-mtime -7` = within the last 7 days.
+
+### Actions
+| `-print` | show the name (default) |
+| `-delete` | delete it |
+| `-exec cmd {} \;` | run the command once for each file |
+| `-exec cmd {} +` | many files in one go |
+| `-ok cmd {} \;` | ask each time |
+
+```run
+$ find f -name '*.txt' -type f -exec grep -q hi {} \; -print
+f/a.txt
+$ find f -type f -exec echo file {} \; | sort | head -n 2
+file f/a.txt
+file f/empty.txt
+```
+
+The `-print` after it runs only if the `-exec` succeeded. That is why the empty file is missing in the first example.
+
+! `{}` is the file name and `\;` ends the command. Forget one of them and you get an error.
+! `ls | grep txt` looks only in this directory, `find` looks all the way down.
+
+### Move or change many files
+```
+find . -name '*.log' -exec mv {} logs/ \;
+find . -name '*.sh' -print0 | xargs -0 chmod +x
+```
+
+### Also good to know
+| `-regex` with `-regextype posix-egrep` | regex on the whole path |
+| `-atime`, `-ctime` | when it was last read, when its permissions or data changed |
+
+# 5 Shell variables
+
+## 5a Shell and environment variables
+lessons: vars/basic vars/special
+An ordinary variable lives only in this shell. With `export` child scripts get it too. Many questions turn on this one difference.
+
+### Make and use a variable
+```run
+$ name=Asha; echo "$name" '$name' ${name}_1
+Asha $name Asha_1
+```
+
+| `x=5` | no spaces around `=` |
+| `"$x"` | the value, with its spaces kept safe |
+| `'$x'` | exactly as written |
+| `\$x` | takes away the meaning of `$` |
+| `$(cmd)` or backticks | the output of the command |
+| `unset x` | remove the variable |
+
+! With `x = 5` bash looks for a command named `x`.
+! The name of a variable cannot begin with a digit.
+
+### export: does the child get it
+```run
+$ A=1; export B=2; bash -c 'echo "A=$A B=$B"'
+A= B=2
+$ export B=2; bash -c 'B=9'; echo $B
+2
+```
+
+| `export x=5` | in one line |
+| `x=5; export x` | in two steps, just as good |
+| `declare -x x=5` | this is an export too |
+| `x=5 cmd` | only for that one command |
+
+! A variable changed in the child does not come back to the parent.
+! To keep the variable in the parent, run the script with `source f.sh` or `. f.sh`.
+
+### PATH
+When you type a command, bash looks through the directories in `$PATH` from left to right. The first one found is the one that runs.
+
+```run
+$ mkdir p1 p2; echo 'echo from p1' > p1/hi; echo 'echo from p2' > p2/hi; chmod +x p1/hi p2/hi
+$ (PATH=$PWD/p2:$PWD/p1:$PATH; hi)
+from p2
+$ (PATH=; ls) 2>&1
+bash: ls: command not found
+```
+
+| `PATH=$PATH:~/bin` | add a directory at the end |
+| `PATH=~/bin:$PATH` | let the new directory be searched first |
+
+! With an empty `PATH`, commands like `ls` are not found. `echo` and `cd` go on working because they are builtins. The full path `/bin/ls` works too.
+! The directories are separated by `:`.
+
+### Variables to know
+| `$HOME`, `$USER`, `$PWD`, `$HOSTNAME` | home, user, current directory, machine |
+| `$?`, `$$`, `$!` | last exit status, PID of this shell, PID of the last background process |
+| `$0`, `$#`, `$@` | name of the script, number of arguments, all arguments |
+| `env`, `printenv` | only exported variables |
+| `set` | all variables and functions |
+
+### Files bash reads
+| `~/.bashrc` | in every new terminal. Keep aliases here |
+| `~/.bash_profile`, `~/.profile` | once, at login |
+| `/etc/profile` | for all users, at login |
+| `~/.bash_history` | your old commands |
+| `source ~/.bashrc` | use the changes right now |
+
+### Quotes and command substitution
+```run
+$ echo "$((2+2)) and \$((2+2))"
+4 and $((2+2))
+$ echo $(echo '$((2+2))')
+$((2+2))
+```
+
+! Expansion happens once. If `$((2+2))` comes out as text from inside, the outer echo does not calculate it.
+
+```run
+$ touch m1 m2; v='m*'; echo $v "$v"
+m1 m2 m*
+```
+
+### Also good to know
+| `echo $-` | flags of the shell: `i` interactive, `m` job control, `B` braces, `H` history |
+| `\date` or `/usr/bin/date` | the real command, not the alias |
+
+## 5b Parameter expansion and arrays
+lessons: vars/manip vars/arrays
+Inside `${ }` bash can cut, change and measure text by itself, without `sed` or `cut`.
+
+### Cut from the start or the end
+```run
+$ f=/home/user/report.tar.gz
+$ echo "${f#*/}  ${f##*/}"
+home/user/report.tar.gz  report.tar.gz
+$ echo "${f%.*}  ${f%%.*}"
+/home/user/report.tar  /home/user/report
+```
+
+| `${v#pat}`, `${v##pat}` | remove from the front: the shortest, the longest match |
+| `${v%pat}`, `${v%%pat}` | remove from the end: the shortest, the longest match |
+| `${f##*/}` | the file name, like `basename` |
+| `${f%/*}` | the directory, like `dirname` |
+
+! A way to remember: on the keyboard `#` is left of `$` (the front) and `%` is right of it (the end).
+! The pattern here is a wildcard, not a regular expression.
+
+### Replace, slice, length, case
+```run
+$ v="cat bat cat"
+$ echo "${v/cat/dog} | ${v//cat/dog}"
+dog bat cat | dog bat dog
+$ echo "${v:4:3} | ${v: -3} | ${#v}"
+bat | cat | 11
+$ echo "${v^} | ${v^^}"
+Cat bat cat | CAT BAT CAT
+```
+
+| `${v/a/b}`, `${v//a/b}` | first match, all matches |
+| `${v/#a/b}`, `${v/%a/b}` | only at the start, only at the end |
+| `${v:4:3}` | skip 4 characters and take 3 |
+| `${#v}` | length |
+| `${v^^}`, `${v,,}` | all capitals, all small letters |
+
+! In `${v: -3}` the space before the minus is needed, or it becomes the default value `:-`.
+
+### Default values
+| `${v:-x}` | if v is empty, show `x` and leave v alone |
+| `${v:=x}` | if v is empty, put `x` into v as well |
+| `${v:+x}` | if v has a value, show `x`, else nothing |
+| `${v:?msg}` | if v is empty, show an error message |
+
+```run
+$ unset u; echo "${u:-guest}"; echo "[$u]"
+guest
+[]
+$ echo "${u:=guest}"; echo "[$u]"
+guest
+[guest]
+```
+
+### Indirect: variable whose name is in a variable
+```run
+$ var2=mango; n=2; r="var$n"; echo "${!r}"
+mango
+$ eval echo "\$var$n"
+mango
+```
+
+### Indexed arrays
+```run
+$ a=(red green blue)
+$ echo "${a[0]} ${a[-1]} ${#a[@]}"
+red blue 3
+$ a+=(black); unset 'a[1]'
+$ echo "${a[@]} | indexes ${!a[@]}"
+red blue black | indexes 0 2 3
+```
+
+! After `unset` the other elements do not move up. Index 1 is gone and 0, 2, 3 remain.
+! `$a` is only the first element. For all of them write `"${a[@]}"`.
+
+### Associative arrays
+```run
+$ declare -A cap; cap[India]=Delhi; cap[Japan]=Tokyo
+$ echo "${cap[Japan]} ${#cap[@]}"
+Tokyo 2
+```
+
+! `declare -A` is needed, or every text index turns into 0.
+
+### Arithmetic
+```run
+$ echo $((7/2)) $((7%2)) $((2**5)) $((6 & 3)) $((6 | 3))
+3 1 32 2 7
+```
+
+! Bash knows only whole numbers: `7/2` = 3. For decimals use `bc` or awk.
+
+### Also good to know
+| `declare -i`, `-l`, `-u`, `-r` | whole number, small letters, capital letters, read only |
+| `${!H*}` | names of the variables that begin with H |
+| `[[ -v x ]]` | is the variable set or not |
+
+# 6 Utilities and first scripts
+
+## 6b tar, gzip and make
+lessons: utils/tar utils/make
+`tar` ties many files into one file but does not make them smaller. `gzip` makes things smaller. `tar -z` does both at once.
+
+### tar
+| `-c`, `-x`, `-t` | create, open, list what is inside |
+| `-f name` | name of the tar file, always written right after it |
+| `-z`, `-j`, `-J` | gzip (.gz), bzip2 (.bz2), xz (.xz) |
+| `-v` | show the names while working |
+| `-C dir` | go to this directory first |
+| `--exclude='*.log'` | leave these files out |
+
+```run
+$ tar -czf p.tar.gz proj; tar -tzf p.tar.gz | sort
+proj/
+proj/a.txt
+proj/src/
+proj/src/b.c
+proj/x.log
+$ tar -czf q.tar.gz --exclude='*.log' proj; tar -tzf q.tar.gz | wc -l
+4
+$ mkdir out; tar -xzf p.tar.gz -C out; ls out/proj
+a.txt
+src
+x.log
+```
+
+! In `tar -t` every directory is an entry too. 3 files and 2 directories = 5 entries.
+! Keep `-f` last: `-czf name`. With `-cfz name` the file would be called `z`.
+! Do not put the new tar into the directory you are packing.
+
+### gzip
+```run
+$ cp proj/a.txt big.txt; gzip big.txt; ls big*
+big.txt.gz
+$ gunzip big.txt.gz; ls big*
+big.txt
+```
+
+| `gzip f` | makes `f.gz`, and the original `f` is gone |
+| `gzip -k f` | keep the original as well |
+| `gzip -d`, `gunzip` | open it again |
+| `zcat f.gz` | read it without unpacking |
+| `gzip`, `bzip2`, `xz` | the later ones usually pack smaller, but slower |
+
+! `gzip` does not turn a directory into one file. Use `tar` first.
+
+### Backup name with a date
+```run
+$ d=2026-05-10; echo "backup_$(date -d $d +%Y%m%d).tar.gz"
+backup_20260510.tar.gz
+```
+
+| `%Y %m %d`, `%F` | year month day, `2026-05-10` |
+| `%H %M %S`, `%T` | hour minute second, all together |
+
+### make
+```
+app: main.o util.o
+    gcc -o app main.o util.o
+.PHONY: clean
+clean:
+    rm -f *.o
+```
+
+| `target: files` | target depends on these files |
+| Recipe line | begins with a TAB, not with spaces |
+| `make` | builds the first target |
+| `make clean` | the target with that name |
+| `.PHONY` | this name is not a file, always run it |
+
+! make rebuilds only what is older than its source. If nothing changed, nothing runs.
+! If no file with the name of the target is ever made, its recipe runs every time.
+
+### Also good to know
+| `time cmd` | how long a command took |
+| `make -f name`, `make -n` | use another makefile; show the steps without running them |
+
+## 6c Loops, tests and conditions
+lessons: scripting/tests scripting/loops
+For questions on scripts, draw a table on paper and write down the value of each variable in every round. Most mistakes happen with the operators inside `[ ]`.
+
+### if and the test operators
+| `-eq -ne -lt -le -gt -ge` | for numbers |
+| `=`, `!=`, `<`, `>` | for text |
+| `-z "$s"`, `-n "$s"` | text is empty, text is not empty |
+| `-e`, `-f`, `-d` | exists, is a regular file, is a directory |
+| `-r`, `-w`, `-x`, `-s` | can read, can write, can run, is not empty |
+| `-O`, `-nt`, `-ot` | the file is mine, newer than, older than |
+
+```run
+$ if [ 10 > 5 ]; then echo yes; fi; ls 5
+yes
+5
+$ [[ 10 > 9 ]] && echo yes || echo no
+no
+$ (( 10 > 9 )) && echo yes || echo no
+yes
+```
+
+! `[ a > b ]` does not compare. It creates a file named `b` and is always true. For numbers use `-gt` or `(( ))`.
+! `[[ 10 > 9 ]]` compares like a dictionary: "1" comes before "9", so the answer is no.
+
+```run
+$ x=; [ $x -eq 5 ] 2>&1
+bash: [: -eq: unary operator expected
+```
+
+! An empty variable gives an error in `[ ]`, but the script goes on. Use `[ "$x" = 5 ]` or `[[ ]]`.
+
+### Which bracket
+| `[ ]` or `test` | the old way. Needs quotes, and `&&` outside |
+| `[[ ]]` | from bash. `&&`, `\|\|`, `=~` and wildcards inside |
+| `(( ))` | only numbers, `$` is not needed |
+| `if grep -q x f` | the exit status of the command is the condition |
+
+### for loops
+```run
+$ for i in {1..3}; do echo -n "$i "; done; echo
+1 2 3 
+$ for ((i=4; i>0; i-=2)); do echo -n "$i "; done; echo
+4 2 
+$ for f in *.nofile; do echo "$f"; done
+*.nofile
+```
+
+! If no file matches, the loop still runs once, with the pattern itself. Check with `[ -f "$f" ]` or use `shopt -s nullglob`.
+
+```run
+$ printf 'a b\nc\n' > w.txt; for x in $(cat w.txt); do echo "[$x]"; done
+[a]
+[b]
+[c]
+```
+
+! `for x in $(cat f)` goes word by word, not line by line.
+
+### while and until
+```run
+$ while read -r line; do echo "[$line]"; done < w.txt
+[a b]
+[c]
+$ n=3; until (( n == 0 )); do echo -n "$n "; ((n--)); done; echo
+3 2 1 
+```
+
+| `while cond` | as long as it is true |
+| `until cond` | as long as it is false |
+| `break`, `continue` | leave the loop, go to the next round |
+| `break 2` | leave two loops |
+
+! See where `break` stands. If it comes before `echo`, that line is not printed.
+
+### Rename and move many files
+```run
+$ touch n1.txt n2.txt; for f in n?.txt; do mv "$f" "old_$f"; done; ls old_*
+old_n1.txt
+old_n2.txt
+```
+
+| `"$f"` | works even when the name has a space |
+| `"${f%.txt}.md"` | change the extension |
+
+### Input and output
+| `read x` | read one line |
+| `read -p "Name: " x` | ask first, then read |
+| `while IFS=: read -r a b` | split each line at `:` and put the two parts into `a` and `b` |
+| `echo -n` | no new line at the end |
+| `printf '%s %5.2f\n' a 3.14159` | format as in C |
+
+### Also good to know
+| `for … done > file` | the output of the whole loop into a file |
+| `read -a arr` | the words of a line into an array |
+
+# 7 Bash scripting
+
+## 7a Functions, case, subshells and arguments
+lessons: scripting/args scripting/case scripting/func
+Functions, arguments, `case` and subshells: here the answer often hangs on one small rule.
+
+### Arguments
+| `$1`, `${10}` | the first, the tenth argument |
+| `$#` | how many arguments |
+| `"$@"` | each argument on its own |
+| `"$*"` | all of them as one text |
+| `shift`, `shift 2` | remove 1 or 2 arguments from the front |
+
+```run
+$ set -- "a b" c d
+$ for x in "$@"; do echo "[$x]"; done
+[a b]
+[c]
+[d]
+$ for x in "$*"; do echo "[$x]"; done
+[a b c d]
+$ shift 2; echo "$1 $#"
+d 1
+```
+
+! Without quotes `$@` and `$*` are the same, and even "a b" breaks into two parts.
+! `$10` really means `$1` followed by a 0. Write `${10}`.
+
+### Functions
+```run
+$ add() { local s=$(($1+$2)); echo $s; return 3; }
+$ r=$(add 2 5); echo "status $? value $r"
+status 3 value 7
+```
+
+| `echo` | the way to hand out a value |
+| `return n` | only an exit status, 0 to 255 |
+| `local v` | the variable exists only inside the function |
+
+! `return` gives a status, not a value. Above 255 you get the remainder after dividing by 256: `exit 300` = 44.
+
+```run
+$ bash -c 'exit 300'; echo $?
+44
+$ ((5-5)); echo $?
+1
+```
+
+! When `(( ))` works out to 0, its status is 1 (false).
+
+### case
+```run
+$ t() { case $1 in a*) echo one;;& *b) echo two;& c) echo three;; *) echo other;; esac; }
+$ t ab
+one
+two
+three
+```
+
+| `;;` | stop here |
+| `;;&` | go on testing the patterns below |
+| `;&` | run the next block without testing it |
+| `a\|b)` | a or b |
+| `*)` | everything else |
+
+### Subshells
+```run
+$ n=0; (n=5); echo $n
+0
+$ n=0; printf '1\n2\n' | while read x; do ((n++)); done; echo $n
+0
+$ n=0; while read x; do ((n++)); done < <(printf '1\n2\n'); echo $n
+2
+$ ( ( echo $BASH_SUBSHELL ) )
+2
+```
+
+| `( )`, `$( )`, pipe ke hisse, `&` | these run in a subshell: brackets, substitution, the parts of a pipe, background |
+| `{ ; }` | runs in this same shell |
+
+! A variable changed in a `while` after a pipe is lost outside. With `done < file` it is kept.
+
+### Heredoc
+```run
+$ v=5; cat << EOF
+> value $v
+> EOF
+value 5
+$ cat << 'EOF'
+> value $v
+> EOF
+value $v
+```
+
+! With `'EOF'` in quotes nothing inside is expanded.
+
+### select and printing patterns
+| `select x in a b; do … done` | a menu with numbers, goes on until `break` |
+| `$REPLY` | the number that the user typed |
+
+```run
+$ for ((i=1;i<=3;i++)); do for ((j=1;j<=i;j++)); do echo -n "*"; done; echo; done
+*
+**
+***
+```
+
+### Work on text inside a script
+```run
+$ s="hello world"; for w in $s; do echo -n "${w:0:1}"; done; echo
+hw
+$ x=12.75; echo "${x%.*}"
+12
+```
+
+### Also good to know
+| `getopts "ab:c:" o` | read `-a`, `-b value`, `-c value`. A `:` means that a value is needed |
+| `set -x`, `bash -x f.sh` | debug: show each command before it runs |
+| `<<- EOF` | removes leading TABs in a heredoc |
+| `expr`, `let` | arithmetic, the old way |
+| `exec cmd` | run cmd in place of this shell, it never comes back |
+
+# 8 cron and sed
+
+## 8a cron
+lessons: utils/cron
+A cron line has 5 fields and then the command. The questions are always: when does it run, or how many times a day.
+
+### The five fields
+```
+30 8 * * 1-5 /home/user/backup.sh
+```
+
+| 1. Minute | 0 to 59 |
+| 2. Hour | 0 to 23 |
+| 3. Day of month | 1 to 31 |
+| 4. Month | 1 to 12, or jan, feb |
+| 5. Day of week | 0 to 6, 0 = Sunday, 1 = Monday. 7 is Sunday too |
+
+The line above means: Monday to Friday at 8:30 in the morning.
+
+### Symbols
+| `*` | every value |
+| `*/15` | every 15: 0, 15, 30, 45 |
+| `8-10` | 8 to 10, both included |
+| `1,15` | only 1 and 15 |
+
+### How many times a day
+Number of minute values × number of hour values.
+
+| `0 */4 * * *` | 1 × 6 = 6 times |
+| `*/15 * * * *` | 4 × 24 = 96 times |
+| `*/12 * * * *` | 5 × 24 = 120 times |
+| `*/30 8-10 * * *` | 2 × 3 = 6 times, the last one at 10:30 |
+| `0 20 * * *` | once, at 8 in the evening |
+
+! The first field is the minute. `*/12` there means 12 minutes, not 12 hours.
+! `8-10` for the hour includes 10:30, because the whole hour of 10 counts.
+! `* 5 * * *` does not run once. It runs every minute from 5:00 to 5:59.
+! If both a date and a weekday are given, cron runs when either one matches (OR).
+
+### crontab command
+| `crontab -l` | list your jobs |
+| `crontab -e` | edit them |
+| `crontab -r` | delete them all, without asking |
+| `crontab -u user -l` | those of another user, only for root |
+| `>> log 2>&1` | add output and errors to a log |
+
+! Cron has a short `PATH`, so write the full path of the command.
+
+### Run once or again and again
+| `at 5pm` | just once, at that time |
+| `watch -n 5 cmd` | every 5 seconds, as long as the terminal is open |
+
+### Also good to know
+| `/etc/crontab` | here the user name comes before the command, so there are 6 fields |
+| `/etc/cron.daily`, `/etc/cron.hourly` | put a script in, and it runs every day or every hour |
+| Runlevels | 0 off, 1 single user, 3 network without a desktop, 5 with a desktop, 6 reboot |
+
+## 8b sed
+lessons: sed/s sed/basic sed/script
+`sed` takes one line at a time into the pattern space, applies all commands and prints the line. With `-n` it does not print by itself.
+
+### Substitute
+```
+s/pattern/replacement/flags
+```
+
+```run
+$ echo "one one one" | sed 's/one/1/'
+1 one one
+$ echo "one one one" | sed 's/one/1/2'
+one 1 one
+$ echo "one one one" | sed 's/one/1/2g'
+one 1 1
+```
+
+| `g` | all matches in the line |
+| `2` | only the second match |
+| `2g` | the second match and all after it |
+| `I` | ignore case |
+| `p` | print the line where something changed (with `-n`) |
+| `&` | the whole text that matched |
+| `\1`, `\2` | first group, second group |
+| `s#a#b#`, `s\|a\|b\|` | another separator, for paths that contain `/` |
+
+```run
+$ echo "John Smith" | sed 's/\(\w*\) \(\w*\)/\2, \1/'
+Smith, John
+$ echo "2026-05-10" | sed -E 's/(.*)-(.*)-(.*)/\3-\2-\1/'
+10-05-2026
+$ echo abc | sed 's/[0-9]*/N/'
+Nabc
+```
+
+! `[0-9]*` also matches zero digits, so an `N` lands at the start of the line. Write `[0-9][0-9]*`, or `[0-9]+` with `-E`.
+! Without `-E` a group is `\( \)`, with `-E` it is `( )`.
+
+### Addresses: which lines
+| `5`, `$` | line 5, the last line |
+| `4,7` | lines 4 to 7 |
+| `/word/` | lines that contain word |
+| `/a/,/b/` | from a line with a to a line with b |
+| `/a/,+2` | the match and the 2 lines after it |
+| `0~2`, `1~2` | even lines, odd lines |
+| `5!` | every line except line 5 |
+
+```run
+$ seq 6 | sed -n '2,3p' | tr '\n' ' '
+2 3 
+$ seq 6 | sed '2,4d' | tr '\n' ' '
+1 5 6 
+$ seq 6 | sed -n '$p'
+6
+$ seq 6 | sed '0~2s/$/ even/'
+1
+2 even
+3
+4 even
+5
+6 even
+```
+
+! `sed '2p'` shows line 2 twice, because `-n` is missing.
+
+### Commands
+| `p`, `d`, `q` | print, delete, stop here |
+| `i text`, `a text`, `c text` | above the line, below the line, instead of the line |
+| `=` | line number |
+| `y/abc/xyz/` | change character by character, like `tr` |
+| `w file` | write the line to a file |
+| `-i` | change the file itself |
+| `-e` | more than one command |
+
+```run
+$ printf 'x\ny\n' | sed '/x/a after x'
+x
+after x
+y
+$ printf 'a\n\n# note\nb\n' | sed '/^$/d; /^#/d'
+a
+b
+```
+
+! Without `-i` the file does not change. You only see the changed text on the screen.
+
+### More than one line: N, D, G, H, x
+| `N` | add the next line to the pattern space, with `\n` between |
+| `h`, `H` | put into the hold space, add to it |
+| `g`, `G` | fetch from the hold space, add from it |
+| `x` | swap the two |
+| `:a`, `ba`, `ta` | a label, jump to it, jump if something was replaced |
+
+```run
+$ seq 4 | sed 'N;s/\n/-/'
+1-2
+3-4
+$ seq 3 | sed -n '1!G;h;$p' | tr '\n' ' '
+3 2 1 
+$ seq 3 | sed ':a;N;$!ba;s/\n/,/g'
+1,2,3
+```
+
+| `N;s/\n/-/` | join lines two by two |
+| `1!G;h;$!d` | file in reverse, like `tac` |
+| `:a;N;$!ba;s/\n/,/g` | all lines into one line |
+| `$!N; /^\(.*\)\n\1$/!P; D` | like `uniq` |
+
+```run
+$ printf 'a\na\nb\n' | sed '$!N; /^\(.*\)\n\1$/!P; D' | tr '\n' ' '
+a b 
+```
+
+### Useful one-liners
+| `s/<[^>]*>//g` | remove HTML tags |
+| `s/^[ \t]*//` | remove the space at the start of a line |
+| `s/\b\(.\)/\u\1/g` | first letter of every word as a capital |
+| `10q` | the first 10 lines, like `head` |
+
+! `<.*>` is greedy and deletes everything from the first `<` to the last `>`. `<[^>]*>` is right.
+
+### Also good to know
+| `sed -f script.sed file` | commands from a file |
+| `T label` | jump if nothing was replaced, the opposite of `ta` |
+| `sed --debug` | shows what happened at each step |
+
+# 9 awk
+
+## 9a awk basics
+lessons: awk/model awk/builtin awk/funcs
+awk splits each line into fields. `$1` is the first field and `$0` the whole line. Write a condition, and then the work in `{ }`.
+
+### The shape of a program
+```
+awk 'BEGIN { … }  condition { … }  END { … }' file
+```
+
+| `BEGIN { }` | once, before the file is read |
+| `cond { }` | on lines where the condition is true |
+| `{ }` | on every line |
+| `END { }` | once, after all lines |
+
+```run
+$ cat m.csv
+asha,maths,82
+ravi,art,45
+meena,maths,67
+$ awk -F, '$3 > 50 {print $1, $3}' m.csv
+asha 82
+meena 67
+$ awk -F, '{t += $3} END {print t, t/NR}' m.csv
+194 64.6667
+```
+
+! With only a condition, the whole line is printed. With only `{ }`, it runs on every line.
+! `print $1, $3` puts a space (OFS) between them. `print $1 $3` sticks them together.
+
+### Built-in variables
+| `NR` | lines so far, over all files |
+| `FNR` | line number in this file, starts at 1 again with each file |
+| `NF` | how many fields this line has |
+| `$NF`, `$(NF-1)` | the last field, the one before it |
+| `FS`, `OFS` | separator of the input, separator of the output |
+| `RS`, `ORS` | separator of records, input and output |
+| `FILENAME` | name of the file |
+
+```run
+$ printf 'a b\nc\n' > f1; printf 'd e f\n' > f2
+$ awk '{print FILENAME, NR, FNR, NF, $NF}' f1 f2
+f1 1 1 2 b
+f1 2 2 1 c
+f2 3 1 3 f
+```
+
+! `NF` is a count, `$NF` is the value of the last field.
+! `OFS` is used only when a field was changed or when you print with commas. That is why people write `$1=$1`. Set `OFS` in `BEGIN`.
+
+```run
+$ echo 'a b c' | awk 'BEGIN{OFS="-"} {print; $1=$1; print}'
+a b c
+a-b-c
+```
+
+### Separators
+| `-F,` or `-F:` | one character |
+| `-F'[,:]'` | comma or colon, both |
+| `-F'\t'` | tab |
+
+```run
+$ echo 'a:b,c' | awk -F'[:,]' '{print NF, $3}'
+3 c
+```
+
+### Conditions
+| `/word/` | the line contains word |
+| `$2 ~ /^a/`, `$2 !~ /x/` | the field matches, does not match |
+| `NR==2`, `NR>1` | line 2, everything but the header |
+| `NR==3, NR==5` | from line 3 to line 5 |
+| `$3>=10 && $3<=20` | both conditions |
+| `NR%2==0` | even lines |
+| `!/word/` | lines without word |
+
+### String functions
+| `length($1)` | how many characters |
+| `substr($1, 2, 3)` | 3 characters starting at character 2 |
+| `index(s, "x")` | where x is, counted from 1 |
+| `split(s, a, ",")` | split it and put the parts into the array `a` |
+| `sub(/a/, "b")`, `gsub(/a/, "b")` | replace the first, replace all |
+| `toupper(s)`, `tolower(s)` | capitals, small letters |
+| `match(s, /re/)` | where it was found. `RSTART` is the place, `RLENGTH` the length |
+| `printf "%-15s %d\n", w, n` | text on the left in 15 places, then a number. You add the `\n` yourself |
+
+```run
+$ awk 'BEGIN{s="banana"; print length(s), substr(s,2,3), index(s,"n"), gsub(/a/,"o",s), s}'
+6 ana 3 3 bonono
+```
+
+! awk counts from 1, not from 0. The array from `split` starts at 1 as well.
+! `gsub` returns how many it replaced, not the new text.
+
+### Same work in other commands
+| `awk 'END{print NR}'` = `wc -l` | number of lines |
+| `awk '{n+=NF} END{print n}'` = `wc -w` | number of words |
+| `awk '/x/'` = `grep x` | matching lines |
+| `awk '{print}'` = `cat` | everything |
+
+! `END{print NR}` does not show the file name, `wc -l file` does.
+
+### Also good to know
+| `awk -v n=5` | hand a variable from bash to awk |
+
+## 9b awk arrays and programs
+lessons: awk/vars awk/real
+An awk array can use any text as an index. Nearly all the big questions on counting, sums, groups and duplicates are built on this.
+
+### Count and sum by group
+```run
+$ cat s.txt
+north 10
+south 5
+north 7
+east 5
+south 1
+$ awk '{c[$1]++} END {for (k in c) print k, c[k]}' s.txt | sort
+east 1
+north 2
+south 2
+$ awk '{t[$1]+=$2} END {for (k in t) print t[k], k}' s.txt | sort -nr
+17 north
+6 south
+5 east
+```
+
+| `c[$1]++` | count |
+| `t[$1] += $2` | sum |
+| `t[$1]/c[$1]` | average |
+| `if ($2 > m[$1]) m[$1] = $2` | largest value of each group |
+
+! `for (k in c)` has no fixed order. If you need one, add `| sort`.
+! `++` counts and `+=$2` adds up. The options usually differ in exactly these two.
+
+### Duplicates
+```run
+$ awk '!seen[$1]++' s.txt
+north 10
+south 5
+east 5
+$ awk 'seen[$1]++' s.txt
+north 7
+south 1
+```
+
+| `!seen[$0]++` | each line the first time, removes duplicates without sorting |
+| `seen[$0]++ == 1` | lines that repeat, shown once |
+| `!seen[$1,$2]++` | a pair of columns the first time |
+
+The first time `seen` is 0, and `!0` is true, so the line is printed. After that it is 1, 2, 3, so it is not.
+
+### Two files: NR==FNR
+```run
+$ printf '1 asha\n2 ravi\n' > names; printf '2 90\n3 70\n1 65\n' > marks
+$ awk 'NR==FNR {n[$1]=$2; next} $1 in n {print n[$1], $2}' names marks
+ravi 90
+asha 65
+```
+
+| `NR==FNR` | true only while the first file is being read |
+| `next` | leave the rest of the program and take the next line |
+| `$1 in n` | was this ID in the first file |
+
+! Without `next`, the lines of the first file go into the second block as well.
+
+### Values that were never set
+```run
+$ awk 'BEGIN { if (x == 0 && x == "") print "empty"; print x + 5 }'
+empty
+5
+```
+
+! In awk a new variable is 0 and also empty text. Test with `if ("a" in n)`, because writing `n["a"]` creates that index.
+! Do not count the header: `NR>1`. When you add its text up, it counts as 0.
+
+### Loops
+```run
+$ echo '3 1 2' | awk '{for (i=NF; i>0; i--) printf "%s ", $i; print ""}'
+2 1 3 
+$ echo 'one two one' | awk '{for (i=1;i<=NF;i++) c[$i]++} END{for (w in c) print w, c[w]}' | sort
+one 2
+two 1
+$ awk 'BEGIN { n = split("a,b,c", p, ","); for (i=1; i<=n; i++) print i, p[i] }'
+1 a
+2 b
+3 c
+```
+
+| `$i` | field number i |
+| `i` | just the number |
+| `for (i=1; i<=NF; i++)` | all fields |
+
+### Keep the first row of each group after sorting
+```run
+$ sort -k1,1 -k2,2nr s.txt | awk '$1 != p {print; p = $1}'
+east 5
+north 10
+south 5
+```
+
+The sort puts the largest of each group on top, and awk keeps the first line of each group.
+
+### Paragraph mode
+| `RS=""` | one record goes up to the next empty line |
+| `RS=""; FS="\n"` | every line is a field |
+
+```run
+$ printf 'asha\nmaths\n\nravi\nart\n' | awk 'BEGIN{RS=""; FS="\n"} {print $1, $2}'
+asha maths
+ravi art
+```
+
+### Statistics
+| Mean | the sum divided by the count |
+| Median | sort first, then the middle one. If the count is even, the average of the two in the middle |
+| Mode | the value with the highest count |
+
+```run
+$ printf '4\n1\n3\n2\n' | sort -n | awk '{a[NR]=$1} END {print (NR%2) ? a[(NR+1)/2] : (a[NR/2]+a[NR/2+1])/2}'
+2.5
+```
+
+### Also good to know
+| `function f(a) { return a*2 }` | a function of your own |
+| `"date" \| getline d` | the output of a command into a variable |
+| `asort(a)`, `delete a[k]` | sort an array, delete one index |
+| `awk -f lib.awk -f main.awk` | functions in one file, the program in another |
+
+# 10 Git, prompts and storage
+
+## 10a Git
+lessons: extras/git
+In Git a file goes through three places: the working directory, the staging area and the repository. `add` takes it to staging, `commit` to the repository.
+
+### First commit
+```run
+$ mkdir demo; cd demo; git init -q
+$ echo one > a.txt; echo two > b.txt
+$ git status -s
+?? a.txt
+?? b.txt
+$ git add a.txt; git status -s
+A  a.txt
+?? b.txt
+$ git commit -qm "first"; git log --format=%s
+first
+$ git status -s
+?? b.txt
+```
+
+! A commit contains only what was `add`ed. `b.txt` is still outside (`??`).
+! If the file changes again after `add`, the new change is not in the commit. `add` it once more.
+
+### Everyday commands
+| `git clone URL` | download a whole repository |
+| `git add f`, `git add .` | one file, everything |
+| `git add '*.py'` | all Python files |
+| `git commit -m "msg"` | commit |
+| `git commit -am "msg"` | add + commit for tracked files |
+| `git diff`, `git diff --staged` | what is not added yet, what is added |
+| `git log --oneline` | short list of commits |
+| `git restore f` | bring a file back to how it was |
+
+### Branches
+| `git branch x` | create a branch, stay where you are |
+| `git switch -c x` or `git checkout -b x` | create it and go there |
+| `git switch x` | go there |
+| `git merge x` | bring x into this branch |
+| `git branch -d x` | delete it |
+
+```run
+$ git switch -qc feature; echo 3 > c.txt; git add c.txt; git commit -qm "feature work"
+$ git switch -q main; git merge --no-ff -qm "merge" feature; git log --oneline | wc -l
+3
+```
+
+! `--no-ff` always makes a separate merge commit, so there are 3 commits here.
+
+### Push, pull and conflicts
+| `git pull` | `fetch` + `merge` |
+| `git push` | send your commits to the server |
+
+! If the server has new commits, `push` is refused. First `git pull`, then `push`.
+
+On a conflict: open the file, repair the part with `<<<<<<<`, `=======` and `>>>>>>>`, then `git add` and `git commit`.
+
+| `git merge --abort` | drop the merge and go back to before |
+
+### Four kinds of objects
+| blob | the content of a file |
+| tree | a directory |
+| commit | a snapshot with a message |
+| annotated tag | `git tag -a`. A lightweight tag is not an object |
+
+### Also good to know
+| `git remote add origin URL` | connect a server |
+| Personal access token | used in place of the password for `push` to GitHub |
+
+## 10c Prompt string PS1
+lessons: extras/ps1
+`PS1` is the text you see before every command. In a question, replace the `\` codes by their values one after another.
+
+### Codes
+| `\u` | user name |
+| `\h`, `\H` | machine name up to the first dot, full name |
+| `\w`, `\W` | full path of the directory, only its last part |
+| `\$` | `$` for an ordinary user, `#` for root |
+| `\t`, `\T`, `\A`, `\@` | 24-hour hh:mm:ss, 12-hour hh:mm:ss, 24-hour hh:mm, am/pm |
+| `\d` | day and date |
+| `\#`, `\s` | number of the command, name of the shell |
+| `\n`, `\\` | new line, a real backslash |
+
+```
+PS1='[\u@\h \W]\$ '
+```
+
+! Whatever is not a code is shown as it is: `[`, `@`, `:`, space, comma. The options often differ in just these.
+! `\w` shows your home directory as `~`. `\W` shows only the last part.
+
+### Four prompts
+| `PS1` | the normal prompt, `$` |
+| `PS2` | the command is not finished, `>` |
+| `PS3` | menu of `select`, `#?` |
+| `PS4` | during `set -x`, `+` |
+
+### Keep the change
+Write it in `~/.bashrc` and then run `source ~/.bashrc`.
+
+### Also good to know
+| `sys.ps1`, `sys.ps2` | the prompt of Python, `>>>` and `...` |
+
+## 10b Hardware
+lessons: extras/hw
+Which command tells you about which hardware: you only have to match them. The answer is hidden in the name.
+
+### Command and what it shows
+| `lsblk` | disks and partitions, as a tree |
+| `lscpu` or `cat /proc/cpuinfo` | processor |
+| `lsmem`, `free -h` | memory |
+| `cat /proc/meminfo` | memory, with more detail |
+| `lspci` | PCI cards, such as graphics and network |
+| `lsusb` | USB devices |
+| `lshw`, `hwinfo` | all the hardware |
+| `df -h` | free space on mounted disks |
+| `du -sh dir` | how large a directory is |
+| `ip a`, `ifconfig` | network cards and IP addresses |
+
+! `lsblk` shows disks, not the free space. For space use `df -h`.
+! `lshw` and `dmidecode` want `sudo` to show everything.
+
+### Also good to know
+| `dmidecode --type memory` | the memory sticks |
+| `hdparm -Tt /dev/sda` | speed of the disk |
+| `iostat -dx` | how busy the disk is |
+| `upower` | battery |
+
+## 10d RAID and storage
+lessons: extras/storage
+In RAID several disks work together as one. Remember for each level how many disks it needs and how many may fail.
+
+### RAID levels
+| RAID 0 | striping. At least 2 disks. Fast, but if one fails everything is lost |
+| RAID 1 | mirroring. 2 disks. Each has a full copy, so n-1 disks may fail |
+| RAID 5 | striping + one parity. 3 disks. 1 disk may fail |
+| RAID 6 | striping + two parities. 4 disks. 2 disks may fail |
+| RAID 10 | a stripe of mirrors. 4 disks. Fast and safe |
+
+### Space you can use, n disks of size s
+| RAID 0 | n × s |
+| RAID 1 | s |
+| RAID 5 | (n-1) × s |
+| RAID 6 | (n-2) × s |
+
+Four disks of 1 TB give 4 TB in RAID 0, 1 TB in RAID 1, 3 TB in RAID 5 and 2 TB in RAID 6.
+
+! RAID 0 keeps no copy at all. Mirroring is there to save data, not for speed.
+! RAID does not bring back a file you deleted by mistake. You still need a separate backup.
+
+### Also good to know
+| LVM | joins several disks into one large volume that you can resize later |
+| Physical volume, volume group, logical volume | a disk, a group of disks, a part cut out of the group |

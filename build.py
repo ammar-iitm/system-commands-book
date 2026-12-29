@@ -1,31 +1,38 @@
-import json,re,urllib.parse
-L=json.load(open('lectures.json'))
+import glob,json,os,re,urllib.parse
+L=json.load(open('lectures.json',encoding='utf8'))
 for w in L:
     for l in w['lectures']:
         for it in l['items']:
             if it['x']=='cd' and it['t']=='01:35': it['x']='cd -'
             it['x']=re.sub(r'\s+',' ',it['x']).strip()
-rd=lambda p:open('src/'+p,encoding='utf8').read()
+rd=lambda p:open(p,encoding='utf8').read()
+join=lambda pattern:'\n'.join(rd(p) for p in sorted(glob.glob(pattern)))
 icon=urllib.parse.quote(open('favicon.svg',encoding='utf8').read().strip(),safe='/:=')
 icon_uri='data:image/svg+xml,'+icon
 icon_links=f'<link rel="icon" type="image/svg+xml" href="{icon_uri}"><link rel="apple-touch-icon" href="{icon_uri}">'
+# the lesson texts are plain HTML files, one per chapter; src/lib/lessons.js reads them in the browser
+lessons=json.dumps([open(p,encoding='utf8').read() for p in sorted(glob.glob('src/lessons/*.html'))],ensure_ascii=False).replace('</','<\\/').replace('<!--','<\\!--')
+# the question bank: one plain text file for each paper, and notes.txt; src/lib/bank.js reads them in the browser
+name=lambda p:os.path.basename(p)[:-4]
+papers={name(p):rd(p) for p in sorted(glob.glob('src/bank/*.txt'))}
+bank=json.dumps({'notes':papers.pop('notes'),'papers':papers},ensure_ascii=False).replace('</','<\\/').replace('<!--','<\\!--')
+# css files and app files go in by name, so 1-base.css comes before 2-frame.css. The app files share one scope.
+css=join('src/css/*.css')
+app="(function () {\n'use strict';\n"+join('src/app/*.js')+"\n})();"
+js=lambda folder,*names:''.join(f'<script>{rd(f"src/{folder}/{n}.js")}</script>' for n in names)
 html=f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>System Commands (SE2001) &amp; Linux and Programming (CS1102)</title>{icon_links}<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2f5d50">
-<style>{rd('app.css')}</style></head><body>
-<header class="topbar"><button class="iconbtn" id="menuBtn" aria-label="Menu"><i class="svgi" data-i="menu"></i></button>
-<a class="brand" href="#/home" style="color:inherit"><i class="svgi" data-i="terminal-square"></i><span>Navigating Linux<small>by Ammar Hashmi · IIT Madras BS</small></span></a><span class="spacer"></span>
-<button class="pill searchbtn" id="searchBtn"><span><i class="svgi" data-i="search"></i> <span class="lbl">Search</span></span><kbd>Ctrl K</kbd></button>
-<button class="pill" id="termBtn"><i class="svgi" data-i="terminal"></i> <span class="lbl">Terminal</span></button><div class="themes" id="themes" role="group" aria-label="Theme"><button data-t="light" title="Light"><i class="svgi" data-i="sun"></i><span class="tl"> Light</span></button><button data-t="dark" title="Dark"><i class="svgi" data-i="moon"></i><span class="tl"> Dark</span></button><button data-t="reading" title="Reading mode"><i class="svgi" data-i="book"></i><span class="tl"> Reading</span></button></div></header>
-<div class="layout"><aside class="side" id="side"></aside><main id="main"></main></div>
-<div class="dock" id="dock"><div class="dockbar" id="dockbar"><b>student@linuxlab</b><span class="hint">sandbox terminal</span><span class="active" id="activeChal" style="display:none"></span><span class="spacer"></span><button id="treeBtn" aria-pressed="false" title="Show the file system as a tree">File tree</button><button id="resetBtn">Reset sandbox</button><span class="hint">Ctrl+`</span></div>
-<div class="dockbody"><div class="term" id="term"><div id="tlog"></div><div class="tin"><span id="tprompt"></span><input id="tinput" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="terminal input"></div></div><aside class="fst" id="fst" aria-label="File system tree"></aside></div><div class="tchips" id="tchips"></div></div>
-<div class="pal" id="pal"><div class="palbox"><input id="palq" placeholder="Search commands, topics, lectures…" autocomplete="off"><ul id="palul"></ul></div></div>
+<title>System Commands</title>{icon_links}<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2c001e">
+<style>{css}</style></head><body>
+<div class="frame"><aside class="rail" id="rail"><div class="rail-top"><a class="brand" href="#/home">System Commands</a><button type="button" class="ib" id="foldBtn"><i data-i="panel"></i></button></div><button type="button" class="ib" id="closeBtn" aria-label="Close the side column"><i data-i="close"></i></button><button type="button" class="ib" id="miniSearch" aria-label="Find a topic" title="Find a topic"><i data-i="search"></i></button>
+<form id="search" role="search"><i data-i="search"></i><input id="q" type="text" placeholder="Find a topic" aria-label="Find a topic" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="results"><button type="button" id="qx" aria-label="Clear" hidden><i data-i="close"></i></button><div id="results" role="listbox" aria-label="Results" hidden></div></form>
+<div class="railbox" id="railBox"></div><div class="railfoot" id="display"></div><div class="grip" id="grip" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Width of the side column" title="Drag to change the width"></div></aside><div class="shade" id="shade"></div><div class="col"><header class="top"><button type="button" class="ib" id="menuBtn" aria-label="Open the side column"><i data-i="menu"></i></button>
+<nav class="path" id="route" aria-label="Where you are"></nav><div class="top-r"><div id="tools"></div><button type="button" class="ib" id="focusBtn" aria-pressed="false" aria-label="Focus" title="Focus: only the page (F)"><i data-i="target"></i></button><button type="button" class="btn ghost" id="installBtn" hidden>Install</button><div class="course" id="course" role="group" aria-label="Course"></div></div></header><main id="main"></main><footer id="credit"></footer><div id="foot"></div></div></div>
 <script>window.LECT={json.dumps(L,ensure_ascii=False)};</script>
-<script>{rd('icons.js')}</script><script>{rd('engine.js')}</script><script>{rd('learn.js')}</script><script>{rd('growth.js')}</script><script>{rd('growth2.js')}</script>
-<script>{rd('content1.js')}</script><script>{rd('content2.js')}</script><script>{rd('content3.js')}</script><script>{rd('content4.js')}</script><script>{rd('quiz_extra.js')}</script><script>{rd('practice.js')}</script><script>{rd('missions.js')}</script><script>{rd('projects.js')}</script><script>{rd('interview.js')}</script><script>{rd('i18n.js')}</script>
-<script>{rd('app.js').replace('/*@@GROWTH@@*/', rd('app_growth.js'))}</script></body></html>'''
+{js('lib','icons','engine','learn','growth','growth2')}{js('data','content1','content2','content3','content4','weeks')}<script>window.LESSON_SRC={lessons};</script>
+{js('lib','lessons')}{js('data','quiz_extra','practice','missions','projects','interview','i18n')}{js('data','labs-cases','labs-course')}<script>window.BANK_SRC={bank};</script>{js('lib','bank')}{js('lib','visuals')}<script>{join('src/pictures/*.js')}</script>{js('lib','labs')}
+<script>{app}</script></body></html>'''
 # index.html is a copy so the site works when served from a folder (e.g. GitHub Pages)
 for name in ('navigating-linux-interactive-book.html','index.html'):
-    open(name,'w',encoding='utf8').write(html)
+    open(name,'w',encoding='utf8',newline='\n').write(html)
 print(len(html))

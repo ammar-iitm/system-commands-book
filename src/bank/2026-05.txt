@@ -1,0 +1,1153 @@
+# May 2026
+
+@ 2955-2
+title: Octal value for rwx, r, r
+topic: 1a
+marks: 4
+answer: D
+commands: chmod
+like: 2956-2
+
+Which of the following **octal permission values** grants the specified permissions?
+
+- **User:** Read, Write, and Execute
+- **Group:** Read-only
+- **Others:** Read-only
+
+A: 644
+B: 755
+C: 754
+D: 744
+
+> Each digit is a sum: read is 4, write is 2, execute is 1. The user needs all three, so 4+2+1 = 7. The group only reads, so 4, and others only read, so 4. That gives `744`. Both `755` and `754` also let the group execute, and `644` leaves the user without execute.
+
+@ 2955-3
+title: Wildcard ? with echo
+topic: 1b
+marks: 4
+answer: B
+commands: echo
+
+You open a terminal session inside a directory `/home/user/project_logs`. Executing an `ls` command lists the following files:
+```
+a.txt
+ab.txt
+abc.txt
+a1.txt
+b.txt
+```
+You execute the following shell command involving a single-character wildcard glob (`?`) and what all files will be listed in the output?
+```
+$ echo a?.txt
+```
+
+A: a.txt
+B: a1.txt
+ab.txt
+C: abc.txt
+D: a.txt
+a1.txt
+ab.txt
+
+> `?` stands for exactly one character, not zero and not two. So `a?.txt` needs one character between `a` and `.txt`: that fits `a1.txt` and `ab.txt`. In `a.txt` there is nothing in that place, and in `abc.txt` there are two characters, so both are left out.
+
+@ 2955-4
+title: find empty regular files
+topic: 6a
+marks: 4
+answer: A
+commands: find
+like: 2956-14 3132-29
+
+Consider the following project directory layout containing regular files and subdirectories, some of which are empty:
+```
+/app_data
+├── empty_dir/
+├── main.py
+├── logs/
+│   ├── app.log
+│   └── debug.log
+└── temp_marker.txt
+```
+Which find command specifically targets and lists only zero-byte regular files, while explicitly ignoring empty directories?
+
+A: find . -type f -empty
+B: find . -type d -empty
+C: find . -empty
+D: find . -type f -mtime 0
+
+> Two conditions are needed. `-type f` keeps regular files only, and `-empty` keeps the ones with zero bytes. `-empty` alone also reports empty directories such as `empty_dir/`, `-type d` asks for directories, and `-mtime 0` looks at when a file changed, not at its size.
+
+@ 2955-5
+title: Bash history file
+topic: 5a
+marks: 4
+answer: B
+commands: history
+
+During an interactive Bash shell session, a user executes several commands over a few hours. By default, Bash stores executed commands in an in-memory buffer during the active session. When the user exits the terminal session gracefully (e.g., executing `exit` or closing the shell), Bash appends these buffered commands to a hidden history file located in the user's home directory.
+
+Which standard environment file is automatically updated by Bash upon terminal exit to store these previously executed commands?
+
+A: ~/.bashrc
+B: ~/.bash_history
+C: ~/.bash_logout
+D: ~/.history
+
+> While you work, the history lives in memory. On `exit`, Bash writes it to `~/.bash_history`, which is why the up arrow still works the next day. `~/.bashrc` is read when a shell starts, and `~/.bash_logout` is run when a login shell ends. Neither of them stores commands.
+
+@ 2955-6
+title: List current user's cron jobs
+topic: 8a
+marks: 4
+answer: C
+commands: crontab
+like: 3090-354
+
+As a system administrator logging into an unprivileged user session, you need to audit scheduled automated tasks without editing or modifying the system configuration files. You run a command to list the active crontab contents for your current user.
+```
+$ <COMMAND>
+# Edit this file to introduce tasks to be run by cron.
+0 2 * * * /home/user/scripts/backup.sh
+30 4 * * 1 /home/user/scripts/cleanup.sh
+```
+Which command was executed to print the scheduled cron jobs to the stdout shown above without opening an interactive editor?
+
+A: cron -l
+B: crontab -v
+C: crontab -l
+D: cronjob -l
+
+> `crontab -l` lists the current user's jobs and changes nothing. Its neighbours are worth knowing: `-e` opens the list in an editor and `-r` removes the whole list without asking. `cron` is the background program itself, and there is no command called `cronjob`.
+
+@ 2955-7
+title: Match awk string functions
+topic: 9a
+marks: 4
+answer: A
+commands: awk
+like: 3207-398
+
+Match the AWK functions with their purposes.
+
+| Function | Purpose |
+|---|---|
+| 1. `length()` | A. Return the position of a substring |
+| 2. `substr()` | B. Divide a string into array elements |
+| 3. `index()` | C. Return the number of characters in a string |
+| 4. `split()` | D. Return a portion of a string |
+| 5. `tolower()` | E. Convert a string to lowercase |
+
+A) 1-C, 2-D, 3-A, 4-B, 5-E
+B) 1-B, 2-C, 3-D, 4-E, 5-A
+C) 1-C, 2-A, 3-D, 4-B, 5-E
+D) 1-D, 2-C, 3-A, 4-B, 5-E
+
+> `length` counts characters (C), `substr` cuts out a piece of a string (D), `index` tells you where a piece begins (A), `split` breaks a string into an array (B), and `tolower` changes capitals to small letters (E). Start with the ones you are sure of: 1-C and 3-A together leave only option A.
+
+@ 2955-8
+title: What git commit includes
+topic: 10a
+marks: 4
+answer: A
+commands: git
+like: 2956-7
+
+Suppose `git status` shows:
+```
+Changes to be committed:
+  modified: app.py
+
+Changes not staged for commit:
+  modified: README.md
+```
+What will `git commit -m "Update"` commit?
+
+A) Only app.py
+B) Only README.md
+C) Both files
+D) Nothing
+
+> A commit takes only what is in the staging area, which is the list under "Changes to be committed". `README.md` was edited but not staged, so it stays out of this commit. To include it, run `git add README.md` first.
+
+@ 2955-9
+title: Read a PS1 prompt
+topic: 10c
+marks: 4
+answer: B
+commands: PS1
+like: 3046-20 2956-9
+
+A user customizes the Bash prompt using:
+```
+PS1="\h,\u:\w\$ "
+```
+The user is logged in as "alice" on host "server1", and the current directory is "/home/alice".
+
+What will the prompt display?
+
+A: alice@server1:/home/alice$
+B: server1,alice:/home/alice$
+C: alice,server1:/home/alice$
+D: server1@alice:/home/alice$
+
+> Read the codes from left to right and keep their order: `\h` is the host name, then a comma, `\u` is the user name, then a colon, `\w` is the working directory, and `\$` shows `$` for a normal user. Host first, user second: `server1,alice:/home/alice$`.
+! A real Bash shows the home directory as `~`, so on your own machine you would see `server1,alice:~$`. That is not among the options, so B is the best match.
+
+@ 2955-10
+title: Match RAID levels
+topic: 10d
+marks: 4
+answer: A
+commands: raid
+like: 2956-11
+
+Match the following RAID levels with their corresponding characteristics.
+
+| RAID Level | Characteristic |
+|---|---|
+| 1. RAID 0 | A. Mirroring; can tolerate a single disk failure |
+| 2. RAID 1 | B. Striping without redundancy; a single disk failure can cause complete data loss |
+| 3. RAID 5 | C. Striping with single distributed parity |
+| 4. RAID 10 | D. Combination of mirroring and striping |
+
+Which of the following is the correct matching?
+
+A) 1-B, 2-A, 3-C, 4-D
+B) 1-A, 2-B, 3-D, 4-C
+C) 1-C, 2-A, 3-B, 4-D
+D) 1-B, 2-C, 3-A, 4-D
+
+> RAID 0 only spreads data over the disks, with no copy (B). RAID 1 keeps the same data on two disks (A). RAID 5 spreads data and also one set of parity over all disks, so it survives one failure (C). RAID 10 is 1 and 0 together: mirrored pairs that are striped (D). Remember RAID 0 as "zero safety".
+
+@ 2955-11
+title: Which part isolates the command name
+topic: 3b
+marks: 5
+answer: D
+commands: history awk sort uniq
+like: 2956-15 3000-3
+
+A developer runs a multi-stage pipeline to analyze their most frequently used shell commands:
+```
+history | awk '{print $2}' | sort | uniq -c | sort -nr | head
+```
+Sample output generated by the pipeline:
+```
+    142 git
+     98 cd
+     76 ls
+     45 vim
+     31 python3
+```
+Which specific component of this pipeline is explicitly responsible for parsing each line of the raw history output stream and isolating only the command name?
+
+A: history
+B: sort -nr
+C: uniq -c
+D: awk '{print $2}'
+
+> Each line of `history` is a number followed by the command, as in `501 git push`. So the command name is the second field, and `awk '{print $2}'` is the part that picks it out. After that, `sort` puts equal names together, `uniq -c` counts them, and `sort -nr` puts the largest count first.
+
+@ 2955-12
+title: BRE backreference for repeated word
+topic: 4a
+marks: 5
+answer: A
+commands: grep
+
+Consider a file named `file.txt` containing pairs of lowercase words separated by a space:
+```
+abc abc
+test test
+linux linux
+abc abd
+hello world
+```
+You want to use **Basic Regular Expression (BRE)** with grep to match only those lines where the second word is exactly the same as the first word.
+
+Which command correctly performs this pattern matching?
+
+A: grep '^\([a-z]*\) \1$' file.txt
+B: grep -E '^([a-z]*) \2$' file.txt
+C: grep '^[a-z]* \1$' file.txt
+D: grep '^\([a-z]*\) \2$' file.txt
+
+> In a basic regular expression a group is written `\( \)`, and `\1` means "the same text that group 1 matched". Here there is only one group, so `\2` in B and D points at a group that does not exist. C uses `\1` but never made a group, so there is nothing to repeat.
+
+@ 2955-13
+title: Count .txt args not starting with temp
+topic: 6c
+marks: 5
+answer: B
+commands: for
+
+Consider the following Bash script:
+```
+#!/bin/bash
+
+count=0
+
+for arg in "$@"
+do
+    if [[ "$arg" == *.txt && "$arg" != temp* ]]; then
+        ((count++))
+    fi
+done
+
+echo "Matching files: $count"
+```
+The script is executed as:
+```
+./check.sh notes.txt temp.txt data.txt temp_data.txt report.pdf
+```
+What will be the output?
+
+A) Matching files: 1
+B) Matching files: 2
+C) Matching files: 3
+D) Matching files: 4
+
+> An argument is counted only if both tests hold: it ends in `.txt`, and it does not begin with `temp`. `notes.txt` and `data.txt` pass both. `temp.txt` and `temp_data.txt` fail the second test, and `report.pdf` fails the first. So the count is 2.
+
+@ 2955-14
+title: Meaning of 30 8 * * 1-5
+topic: 8a
+marks: 5
+answer: A
+commands: crontab
+like: 3000-2 2956-24
+
+What does the expression below mean?
+```
+30 8 * * 1-5 /report.sh
+```
+
+A) Run at 8:30 AM Monday through Friday
+B) Run at 8:30 PM Monday through Friday
+C) Run every 30 minutes on weekdays
+D) Run only on the 1st and 5th day of each month
+
+> The five places are minute, hour, day of the month, month and day of the week. So this is minute 30 of hour 8, on any date, in any month, on days 1 to 5, which are Monday to Friday. Hours run from 0 to 23, so 8:30 in the evening would be `30 20`.
+
+@ 2955-15
+title: Swap two groups with sed
+topic: 8b
+marks: 5
+answer: D
+commands: sed
+like: 3132-36 3090-350
+
+What is the output of the following command?
+```
+echo "abc123" | sed 's/\([a-z]*\)\([0-9]*\)/\2-\1/'
+```
+
+A: abc-123
+B: 123abc
+C: abc123
+D: 123-abc
+
+> The first group catches the letters, `abc`, and the second catches the digits, `123`. The replacement `\2-\1` writes the second group, then a hyphen, then the first. The hyphen is plain text in the replacement, which is why B is wrong.
+
+@ 2955-16
+title: awk split to print each word
+topic: 9b
+marks: 5
+answer: A
+commands: awk tr
+
+```
+$ echo To be or not to be | tr " " "\n"
+```
+Which of the following AWK commands will give the same output as the command above?
+
+Note that `tr " " "\n"` will replace each space with a newline character. That is, each word in the string "To be or not to be" will be printed on a new line by the command `echo To be or not to be | tr " " "\n"`.
+
+A: $ awk 'BEGIN{
+sentence="To be or not to be";
+fieldsep=" "; n=split(sentence, array, fieldsep);
+for(i=1; i<=n; i++){printf("%s\n", array[i]);}
+}'
+B: $ awk 'BEGIN{
+sentence="To be or not to be";
+fieldsep=" ";
+for(i=1; i<=NR; i++)printf("$i\n")
+}'
+C: $ awk 'BEGIN{
+echo "To be or not to be";
+fieldsep=" ";
+for(i=1; i<=NR; i++)printf("$i\n")
+}'
+D: $ awk 'BEGIN{
+echo "To be or not to be";
+fieldsep=" ";
+n=split(sentence, array, fieldsep);
+for(i=1; i<=n; i++){printf("%s\n", array[i]);}
+}'
+
+> `split` cuts the sentence into an array and returns how many pieces it made. The loop then prints each piece with a new line after it. In B and C nothing is ever split, and inside `BEGIN` no line has been read, so `NR` is 0 and the loop never runs. C and D also try to use `echo`, which is a shell command and not part of awk.
+
+@ 2955-17
+title: Departments with average above 80
+topic: 9b
+marks: 5
+answer: B
+commands: awk
+like: 3001-3
+
+Consider the following `awk` command:
+```
+awk -F',' '
+{
+    sum[$2] += $3
+    count[$2]++
+}
+END {
+    for (dept in sum)
+        if (sum[dept] / count[dept] > 80)
+            print dept
+}' grades.csv
+```
+The file `grades.csv` contains:
+```
+Alice,CS,90
+Bob,ECE,75
+Charlie,CS,80
+David,ECE,70
+Eve,ME,85
+```
+What will be the output of the above `awk` command? (The order of `for...in` iteration over an awk array is not guaranteed by the language; consider the output correct regardless of line order.)
+
+A: CS
+B: ME
+CS
+C: ME
+D: ECE
+
+> The script adds up the marks of each department and divides by how many rows it had. CS is (90+80)/2 = 85, ECE is (75+70)/2 = 72.5, and ME is 85/1 = 85. Only averages above 80 are printed, so CS and ME.
+
+@ 2955-18
+title: Valid 24 hour time regex
+topic: 4a
+marks: 5
+answer: A B E
+commands: grep
+
+A log file contains timestamps in 24-hour format and you want to use `grep -E` to match only valid 24-hour times in the format HH:MM, where HH is 00-23 and MM is 00-59.
+
+Which of the following patterns correctly match only valid times?
+
+A: grep -E '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+B: grep -E '^(0[0-9]|1[0-9]|2[0-3]):([0-5][0-9])$'
+C: grep -E '^[0-2][0-9]:[0-5][0-9]$'
+D: grep -E '^([0-9]{2}):([0-5][0-9])$'
+E: grep -E '^([01][0-9]|2[0-3]):([0-5][0-9])$'
+
+> The hour needs two cases: 00 to 19 is `[01][0-9]`, and 20 to 23 is `2[0-3]`. A, B and E all say this in their own way, and the minute part `[0-5][0-9]` is the same in each. C lets `29:00` through, and D even accepts `99:00`.
+
+@ 2955-19
+title: Print lines 4 and 5 with sed
+topic: 8b
+marks: 5
+answer: A B
+commands: sed
+
+Which of the following `sed` commands will display **lines 4 and 5** of `file1`?
+
+**Assume that `file1` contains at least 5 lines.**
+
+A: sed -n '4,5p' file1
+B: sed -n -e '4p' -e '5p' file1
+C: sed -n '1,5p' file1
+D: sed -n '4p;6p' file1
+E: sed -n '3,4p' file1
+
+> `-n` stops sed from printing every line, and `p` prints the ones you choose. `4,5p` chooses a range, and two `-e` parts choose the same two lines one at a time. The others choose different lines: 1 to 5, 4 and 6, and 3 to 4.
+
+@ 2955-20
+title: Print lines 10 to 20
+topic: 3b
+marks: 5
+answer: A C D
+commands: sed head tail awk
+like: 3169-437 2956-22
+
+Which of the following commands will display **lines 10 through 20 (inclusive)** of the file `report.txt`?
+
+A: sed -n '10,20p' report.txt
+B: grep -n '10,20' report.txt
+C: head -n 20 report.txt | tail -n 11
+D: awk 'NR >= 10 && NR <= 20' report.txt
+
+> Lines 10 to 20 with both ends counted are 11 lines, not 10. sed takes the range directly, awk checks the line number `NR`, and `head -n 20` followed by `tail -n 11` keeps the last 11 of the first 20. `grep -n '10,20'` searches for the text "10,20" in the file, which has nothing to do with line numbers.
+
+@ 2955-21
+title: PATH set to an empty string
+topic: 5a
+marks: 3
+answer: C
+commands: $PATH ls
+like: 2956-19 3245-398
+
+A Bash user sets the PATH variable to an empty string using **PATH=""**. What happens when the command "ls" is executed?
+
+A) The command executes normally
+B) The shell exits
+C) "No such file or directory" or "command not found" error occurs
+D) The current directory is searched automatically
+
+> `ls` is a separate program on the disk, and the shell looks for it in the directories listed in `PATH`. With an empty `PATH` there is nowhere to look, so you get an error. Commands built into Bash, such as `cd` and `echo`, still work, and so does the full path `/bin/ls`.
+
+@ 2955-22
+title: Statements about shell variables
+topic: 5a
+marks: 3
+answer: D
+commands: export
+like: 2956-20 3090-351
+
+Which of the following statements about shell variables are correct?
+
+A) Child shells can access all parent shell variables regardless of export status
+B) Variable names may begin with a digit
+C) All shell variables are environment variables
+D) 'export' can be used to convert a shell variable into an environment variable
+
+> A plain variable belongs to the shell that made it. `export` turns it into an environment variable, and only then does a child shell receive a copy. That makes A and C wrong. B is wrong because a name must begin with a letter or an underscore.
+
+@ 2955-23
+title: List block devices
+topic: 10b
+marks: 3
+answer: D
+commands: lsblk
+like: 2956-8
+
+Which command displays block devices?
+
+A: fdisk
+B: lspci
+C: lsusb
+D: lsblk
+
+> The name says it: `lsblk` is "list block devices", meaning disks and their partitions. `lspci` lists devices on the PCI bus and `lsusb` lists USB devices. `fdisk` is a tool for changing partitions.
+
+@ 2955-24
+title: Count even numbers down from 4
+topic: 6c
+marks: 5
+answer: 2
+commands: while
+like: 3244-294 3245-395
+
+Consider the following shell script:
+```
+#!/bin/bash
+
+x=4
+count=0
+
+while [ $x -gt 0 ]
+do
+    if [ $((x % 2)) -eq 0 ]
+    then
+        count=$((count + 1))
+    fi
+
+    x=$((x - 1))
+done
+
+echo "$count"
+```
+What will be the output?
+
+> `x` takes the values 4, 3, 2 and 1, and the loop stops at 0. The count goes up only when `x % 2` is 0, which is true for 4 and 2. So it prints 2. Note that 0 is never tested, because the loop needs `x` to be greater than 0.
+
+@ 2956-2
+title: Octal value for rw, rx, r
+topic: 1a
+marks: 4
+answer: A
+commands: chmod
+like: 2955-2
+
+Which of the following **octal permission values** grants the specified permissions?
+
+- **User:** Read and Write
+- **Group:** Read and Execute
+- **Others:** Read-only
+
+A: 654
+B: 645
+C: 764
+D: 754
+
+> Add up each person's digits: read is 4, write is 2, execute is 1. The user has 4+2 = 6, the group has 4+1 = 5, and others have 4. The order is always user, group, others, so `654`.
+
+@ 2956-3
+title: Hard link after deleting the original
+topic: 1a
+marks: 4
+answer: B
+commands: ln rm
+
+A system administrator creates a file named "report.txt" and then creates another file named "backup.txt" using the following command:
+```
+ln report.txt backup.txt
+```
+Later, "report.txt" is deleted using `rm report.txt`.
+
+Which statement is correct?
+
+A) "backup.txt" is also deleted.
+B) "backup.txt" still contains the original data.
+C) "backup.txt" becomes a broken link.
+D) Both files become inaccessible.
+
+> Without `-s`, `ln` makes a hard link: a second name for the same data on the disk. `rm` removes one name, and the data stays as long as at least one name is left. So `backup.txt` still opens with everything in it. A soft link, made with `ln -s`, only points to a name, so that one would have become broken.
+
+@ 2956-4
+title: sed N joins pairs of lines
+topic: 8b
+marks: 4
+answer: B
+commands: sed
+
+Given:
+```
+Name: Alice
+Age: 20
+Name: Bob
+Age: 25
+```
+What does this command produce?
+```
+sed -n 'N; s/\n/, /p' file
+```
+
+A: Name: Alice, Age: 20, Name: Bob, Age: 25
+B: Name: Alice, Age: 20
+Name: Bob, Age: 25
+C: Age: 20, Name: Bob
+D: Name: Alice
+Age: 20
+Name: Bob
+Age: 25
+
+> `N` adds the next line to the one sed is holding, with `\n` between them. The substitution changes that `\n` into a comma and a space and prints the result. sed then starts again with line 3, so the lines are joined two at a time, never all four together.
+
+@ 2956-5
+title: Swap two comma separated columns
+topic: 9a
+marks: 4
+answer: C
+commands: awk
+
+For which of the following commands will the output have the **1st and 2nd columns inverted**? In the input, the **1st and 2nd columns are separated by a comma**, and in the output also, the columns should be **separated by a comma**.
+
+A: awk 'BEGIN{FS=",";}{print $2,$1}'
+B: awk '{print $2","$1}'
+C: awk 'BEGIN{FS=",";}{print $2","$1}'
+D: awk '{print $2,$1}'
+
+> There are two jobs. To split the input at commas you need `FS=","`, which only A and C have. To write a comma in the output you have to put one there, as in `$2","$1`. In A the bare comma inside `print` means "put the output separator here", and that is a space unless you change `OFS`.
+
+@ 2956-6
+title: Match awk built-in variables
+topic: 9a
+marks: 4
+answer: B
+commands: awk
+like: 3168-317
+
+Match the AWK built-in variables with their purposes.
+
+| Variable | Purpose |
+|---|---|
+| 1. `NF` | A. Total no. of input records seen so far |
+| 2. `NR` | B. No. of fields in the current input record |
+| 3. `FNR` | C. Input field separator |
+| 4. `RS` | D. Input record separator |
+| 5. `FS` | E. Input record number in the current input file seen so far |
+
+A) 1-C, 2-D, 3-A, 4-B, 5-E
+B) 1-B, 2-A, 3-E, 4-D, 5-C
+C) 1-A, 2-B, 3-C, 4-E, 5-D
+D) 1-D, 2-E, 3-B, 4-C, 5-A
+E) 1-E, 2-C, 3-D, 4-A, 5-B
+
+> Take the names apart: N is number, F is field or file, R is record, S is separator. `NF` is the number of fields (B), `NR` the number of records so far (A), `FNR` the record number within the current file (E), `RS` the record separator (D) and `FS` the field separator (C).
+
+@ 2956-7
+title: Commit only main.c
+topic: 10a
+marks: 4
+answer: B
+commands: git
+like: 2955-8 3001-8
+
+Suppose you have modified `main.c` file. You want to commit only this file. Which sequence is correct?
+
+A: git commit -a main.c
+B: git add main.c
+git commit -m "Update main.c"
+C: git push main.c
+D: git stage main.c
+git commit
+
+> Stage the file, then commit what is staged: `git add main.c`, then `git commit -m "..."`. In A, `-a` means "all changed files" and Git refuses to combine it with a file name. `git push` sends commits to a remote and does not take a file.
+! D works too on a real machine: `git stage` is another name for `git add`, and the commit simply opens an editor for the message. The official answer is B.
+
+@ 2956-8
+title: Match hardware commands
+topic: 10b
+marks: 4
+answer: A
+commands: lscpu lsmem lsblk free lspci
+like: 2955-23
+
+Match the following commands with their corresponding purposes.
+
+| Command | Purpose |
+|---|---|
+| 1. `lscpu` | A. Display information about memory |
+| 2. `lsmem` | B. Display information about block devices |
+| 3. `lsblk` | C. Display CPU architecture and topology information |
+| 4. `free` | D. Display RAM usage |
+| 5. `lspci` | E. Display PCI devices and hardware |
+
+Which of the following is the correct matching?
+
+A) 1-C, 2-A, 3-B, 4-D, 5-E
+B) 1-A, 2-C, 3-D, 4-B, 5-E
+C) 1-C, 2-D, 3-B, 4-A, 5-E
+D) 1-B, 2-A, 3-C, 4-D, 5-E
+
+> The `ls...` commands name what they list: `lscpu` the processor (C), `lsmem` the memory ranges (A), `lsblk` block devices (B) and `lspci` PCI devices (E). `free` answers a different question, how much RAM is in use and how much is free (D).
+
+@ 2956-9
+title: Match PS1 to PS4
+topic: 10c
+marks: 4
+answer: D
+commands: PS1
+like: 2955-9 3046-20
+
+Match the following Bash prompt variables with the situations in which they are used.
+
+| PS Variable | Purpose |
+|---|---|
+| 1. `PS1` | A. Used with the `select` command |
+| 2. `PS2` | B. Main Bash prompt |
+| 3. `PS3` | C. Debugging prompt |
+| 4. `PS4` | D. Continuation prompt |
+
+A) 1-C, 2-D, 3-B, 4-A
+B) 1-A, 2-B, 3-C, 4-D
+C) 1-B, 2-A, 3-D, 4-C
+D) 1-B, 2-D, 3-A, 4-C
+
+> `PS1` is the prompt you see all day (B). `PS2` is the `>` that appears when a command is not finished yet, such as an open quote (D). `PS3` is the question shown by a `select` menu (A). `PS4` is the `+` in front of each line when you trace a script with `set -x` (C).
+
+@ 2956-10
+title: Where to save an alias
+topic: 5a
+marks: 3
+answer: C
+commands: alias
+
+A user wants the alias: `alias ll='ls -lh'` to be available every time they open a new interactive shell. In which file should it be added?
+
+A: ~/.bash_history
+B: ~/.bash_logout
+C: ~/.bashrc
+D: /etc/passwd
+
+> An alias typed at the prompt is gone when the shell closes. Bash reads `~/.bashrc` each time a new interactive shell starts, so a line placed there comes back every time. The history file stores old commands, the logout file runs at the end, and `/etc/passwd` is the list of users.
+
+@ 2956-11
+title: Purpose of disk mirroring
+topic: 10d
+marks: 3
+answer: B
+commands: raid
+like: 2955-10
+
+The primary purpose of disk mirroring is to?
+
+A) Increase storage capacity
+B) Improve data availability
+C) Reduce file size
+D) Encrypt data
+
+> Mirroring, which is RAID 1, writes the same data to two disks. If one fails, the other still has everything, so the data stays available. It costs space instead of adding it: two 1 TB disks give you 1 TB.
+
+@ 2956-12
+title: Count dates in Jan, Feb or March
+topic: 4a
+marks: 5
+answer: A
+commands: grep
+
+Consider:
+```
+01/01/2026
+15/02/2026
+20/03/2026
+25/04/2026
+30/05/2026
+31/06/2026
+10/07/2026
+```
+You want to count dates whose month is **January**, **February**, or **March**.
+
+Which command is correct?
+
+A: grep -Ec '^[0-9]{2}/0[1-3]/[0-9]{4}$' dates.txt
+B: grep -Ec '^[0-9]{2}/[1-3]/[0-9]{4}$' dates.txt
+C: grep -Ec '^[0-9]{2}/[01-03]/[0-9]{4}$' dates.txt
+D: grep -Ec '^0[1-3]/[0-9]{2}/[0-9]{4}$' dates.txt
+
+> The month sits in the middle and has two digits, so it is `0[1-3]`. B asks for a single digit there. D checks the first part, which is the day. C is the trap: `[01-03]` is not the range 01 to 03, it is one character out of a set, so it also matches only a single digit.
+
+@ 2956-13
+title: What an IPv4 regex really checks
+topic: 4a
+marks: 5
+answer: B
+commands: grep
+like: 3168-316
+
+Which statement correctly describes what the following regular expression checks when used with `grep`?
+```
+grep -Ec '^([0-9]{1,3}\.){3}[0-9]{1,3}$' ip.txt
+```
+
+A) It matches only valid IPv4 addresses.
+B) It checks the four-part dotted structure but does not ensure each octet is 0–255.
+C) It matches only private IPv4 addresses.
+D) It matches only addresses beginning with 192.
+
+> A regular expression looks at characters, not at values. `[0-9]{1,3}` accepts any one to three digits, so `999.999.999.999` passes although no such address exists. What it does check is the shape: four groups of digits with dots between them.
+
+@ 2956-14
+title: Count .txt or .sh files
+topic: 6a
+marks: 5
+answer: B
+commands: find
+like: 3001-6 2955-4
+
+Consider the following directory structure:
+```
+.
+├── a.txt
+├── b.log
+├── backup
+│   ├── old.txt
+│   ├── data.log
+│   └── scripts
+│       ├── test.sh
+│       └── run.sh
+├── project
+│   ├── main.c
+│   ├── config.txt
+│   └── docs
+│       ├── readme.md
+│       └── notes.txt
+├── empty
+└── link -> backup
+```
+How many files will be matched by the following command?
+```
+find . -type f \( -name "*.txt" -o -name "*.sh" \)
+```
+
+A) 5
+B) 6
+C) 7
+D) 8
+
+> `.txt` files: `a.txt`, `old.txt`, `config.txt` and `notes.txt`, which is 4. `.sh` files: `test.sh` and `run.sh`, which is 2. Together 6. The trap is `link`: it is a symbolic link, and `find` does not follow links unless you ask with `-L`, so nothing in `backup` is counted twice.
+
+@ 2956-15
+title: Most used commands pipeline
+topic: 3b
+marks: 5
+answer: D
+commands: history awk sort uniq head
+like: 2955-11 3000-3
+
+Assume you have executed more than 1000 commands in the last 1 hour. What does the following command do?
+```
+history | awk '{print $2}' | sort | uniq -c | sort -nr | head
+```
+
+A) Displays the last 10 commands executed.
+B) Displays commands executed in the last hour.
+C) Displays the 10 longest commands.
+D) Displays the most frequently used top 10 commands.
+
+> Follow the data: `awk` keeps the command name, `sort` puts equal names together, `uniq -c` counts each group, `sort -nr` puts the largest count first, and `head` shows ten lines. So you get the ten commands used most. The time of a command is never looked at.
+
+@ 2956-16
+title: Script comparing with previous argument
+topic: 6c
+marks: 5
+answer: B
+commands: for
+
+Consider the following Bash script:
+```
+#!/bin/bash
+
+prev=$1
+count=0
+
+for n in "$@"
+do
+    if (( n > prev )); then
+        ((count++))
+    fi
+    prev=$n
+done
+
+echo "$count"
+```
+What is the **purpose** of this script?
+
+A) Counts the number of arguments that are greater than the first argument.
+B) Counts how many times an argument is greater than the argument immediately before it.
+C) Counts the number of arguments in decreasing order.
+D) Finds the largest argument and prints its position.
+
+> The important line is `prev=$n` at the end of the loop. It means that in every round `prev` holds the argument just before this one, so the script counts the steps where the numbers go up. If that line were missing, `prev` would stay at the first argument and option A would be right.
+
+@ 2956-17
+title: Match sed substitute commands
+topic: 8b
+marks: 5
+answer: A
+commands: sed
+
+Consider a file `animals.txt` with the following contents:
+```
+cat dog cat cat
+dog cat cat
+cat dog cat
+```
+Given below are four `sed` commands and their possible outputs. **Match each command with its corresponding output.**
+
+**Commands**
+
+1. `sed '1,2 s/cat/CAT/' animals.txt`
+2. `sed 's/cat/CAT/g' animals.txt`
+3. `sed '2,3 s/cat/CAT/2' animals.txt`
+4. `sed 's/cat/CAT/3g' animals.txt`
+
+**Output A**
+```
+cat dog cat cat
+dog cat CAT
+cat dog CAT
+```
+**Output B**
+```
+cat dog cat CAT
+dog cat cat
+cat dog cat
+```
+**Output C**
+```
+CAT dog cat cat
+dog CAT cat
+cat dog cat
+```
+**Output D**
+```
+CAT dog CAT CAT
+dog CAT CAT
+CAT dog CAT
+```
+Which of the following correctly matches the commands with their outputs?
+
+A) 1-C, 2-D, 3-A, 4-B
+B) 1-A, 2-D, 3-C, 4-B
+C) 1-C, 2-A, 3-B, 4-D
+D) 1-D, 2-C, 3-A, 4-B
+
+> The numbers in front choose the lines, and what follows the last `/` chooses which match in the line. Command 1 changes the first cat in lines 1 and 2 (C). Command 2 with `g` changes every cat (D). Command 3 changes the second cat in lines 2 and 3 (A). Command 4, `3g`, changes the third cat and everything after it, and only line 1 has three (B).
+
+@ 2956-18
+title: Users with exactly 2 failures
+topic: 9b
+marks: 5
+answer: A
+commands: awk
+
+What will be the output of the following `awk` command when executed on the file `auth.log`?
+```
+awk '
+$2 == "FAILED" {
+    failed[$1]++
+}
+END {
+    for (user in failed)
+        if (failed[user] == 2)
+            print user, failed[user]
+}' auth.log
+```
+The file `auth.log` contains:
+```
+admin FAILED
+root FAILED
+admin SUCCESS
+root FAILED
+guest FAILED
+admin FAILED
+```
+
+A: admin 2
+root 2
+B: root 2
+C: admin 3
+D: guest 1
+
+> Only the FAILED lines are counted: admin has 2, root has 2 and guest has 1. admin appears three times in the file, but one of those lines says SUCCESS and is skipped. The `END` block prints only the users whose count is exactly 2.
+
+@ 2956-19
+title: Facts about PATH
+topic: 5a
+marks: 4
+answer: A B D
+commands: $PATH
+like: 3245-396 3244-295
+
+Select all the correct statements about the "PATH" variable?
+
+A) It determines where the shell searches for executable commands.
+B) Directory entries are typically separated by a colon " : ".
+C) Setting PATH="" prevents the shell from executing built-in commands.
+D) An executable can still be run using its absolute path even if PATH="".
+
+> `PATH` is a list of directories with colons between them, and the shell looks through them to find a program. Built-in commands like `cd` are part of the shell and need no search, so C is wrong. A full path such as `/bin/ls` says exactly where the program is, so it runs even when `PATH` is empty.
+
+@ 2956-20
+title: Facts about exported variables
+topic: 5a
+marks: 4
+answer: A D
+commands: export
+like: 2955-22 3047-13
+
+Which statements about exported variables are correct?
+
+A) Child shells inherit exported variables
+B) Non-exported variables are inherited automatically
+C) Child shell modifications affect parent shell variables
+D) Exporting makes variables available to subprocesses
+
+> A child process receives a copy of every exported variable, which makes A and D right. Because it is a copy, a change in the child never comes back to the parent, so C is wrong. A variable that was not exported is not passed on at all, so B is wrong.
+
+@ 2956-21
+title: mkdir -p with brace expansion
+topic: 1b
+marks: 5
+answer: A B
+commands: mkdir
+like: 3046-7
+
+Consider the following directory structure:
+```
+project/
+├── src/
+│   ├── main/
+│   └── test/
+├── include/
+│   ├── main/
+│   └── test/
+├── build/
+│   ├── debug/
+│   └── release/
+└── docs/
+    ├── api/
+    └── user/
+```
+Which of the following Bash commands will create **exactly this directory structure**?
+
+A: mkdir -p project/{src,include}/{main,test} \
+         project/build/{debug,release} \
+         project/docs/{api,user}
+B: mkdir -p project/{src,include}/{main,test} \
+         project/{build/{debug,release},docs/{api,user}}
+C: mkdir -p project/{src,include}/{main,test},{build/{debug,release}},{docs/{api,user}}
+D: mkdir -p project/{src,include}/{main,test} \
+         project/{build,docs}/{debug,release,api,user}
+
+> Expand the braces in your head. A and B both give the same eight paths. In D every word of the first list meets every word of the second, so `build` would also get `api` and `user`, and `docs` would get `debug` and `release`. In C the commas stand outside the braces, so they become part of odd names instead of separating paths.
+
+@ 2956-22
+title: Skip the header line
+topic: 3b
+marks: 5
+answer: B C D
+commands: sed awk tail head
+like: 2955-20 3169-437
+
+Which of the following commands will print **all lines in `input.txt` except the first line (header line)**?
+
+A: head -n -1 input.txt
+B: sed '1d' input.txt
+C: awk 'NR>1' input.txt
+D: tail -n +2 input.txt
+
+> `sed '1d'` deletes line 1, `NR>1` keeps every line after the first, and `tail -n +2` starts at line 2 because of the plus sign. `head -n -1` does the opposite: it drops the last line and keeps the header.
+
+@ 2956-23
+title: Sum with case patterns
+topic: 7a
+marks: 5
+answer: 7
+commands: case
+
+Consider the following Bash script:
+```
+#!/bin/bash
+
+count=0
+
+for x in "$@"
+do
+    case "$x" in
+        *.txt) ((count+=1)) ;;
+        *.log) ((count+=2)) ;;
+        *)     ((count+=0)) ;;
+    esac
+done
+
+echo "$count"
+```
+The script is executed as:
+```
+./test.sh a.txt error.log data.csv test.txt system.log notes.txt
+```
+What numerical value is printed?
+
+> Each `.txt` adds 1, each `.log` adds 2 and anything else adds 0. There are three `.txt` files (3), two `.log` files (4) and one `.csv` (0). 3 + 4 = 7.
+
+@ 2956-24
+title: Runs per day of 0 */4
+topic: 8a
+marks: 4
+answer: 6
+commands: crontab
+like: 3091-392 3047-17
+
+What does the expression below mean?
+```
+0 */4 * * * /report.sh
+```
+How many times will /report.sh run in a 24-hour day?
+
+> `*/4` in the hour place means every fourth hour: 0, 4, 8, 12, 16 and 20. The minute is fixed at 0, so it runs once in each of those hours. That is 6 times a day.

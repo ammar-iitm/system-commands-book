@@ -1,0 +1,221 @@
+<lesson id="aiml/board">
+<h>Linux on the workbench</h>
+<sum>A sensor board plugged into your laptop is a file. So every tool you know works on it.</sum>
+<picture>A kitchen tap. You do not need to know the pipes behind the wall. You open it, and what comes out goes into any glass you hold under it.</picture>
+<notes>
+<p>In electronics, a small board measures something and sends it as text: one line per value. Linux shows the board as a file under <code>/dev</code>. <mark>Reading the file means listening to the board, writing to it means talking to it.</mark></p>
+<table class="t"><tr><th>File</th><th>What is behind it</th></tr><tr><td><code>/dev/ttyUSB0</code></td><td>a board with a USB-to-serial chip, such as many ESP32 boards</td></tr><tr><td><code>/dev/ttyACM0</code></td><td>a board that speaks USB itself, such as an Arduino Uno</td></tr><tr><td><code>/dev/ttyS0</code></td><td>a serial port on the mainboard</td></tr></table>
+<h3>Three things to do the first time</h3>
+<ol><li><b>Find it.</b> Plug it in and look at the last lines of <code>dmesg</code>. The kernel names the new file.</li><li><b>Be allowed to use it.</b> The file belongs to a group, often <code>dialout</code>. Add yourself with <code>sudo usermod -aG dialout $USER</code>, then log out and in again.</li><li><b>Set the speed.</b> Both sides must use the same number, for example 9600. <code>stty -F /dev/ttyUSB0 9600 raw</code> does that.</li></ol>
+<h3>From then on, it is only text</h3>
+<p><code>cat</code> shows the values, <code>tee</code> keeps them while you watch, <code>awk</code> calculates, and <code>cron</code> repeats it every hour. A script with these five tools is a complete data logger.</p>
+<p>Bigger boards such as a Raspberry Pi run Linux themselves. You reach them with <code>ssh</code>, and there your scripts run right next to the sensor.</p>
+</notes>
+<worked><goal>Connect a temperature sensor and find the highest value.</goal>
+<step><cmd>sudo dmesg | tail -n 1</cmd><out>[ 5123.481] usb 1-2: ch341-uart converter now attached to ttyUSB0</out>The board is there. Its file is <code>/dev/ttyUSB0</code>.</step>
+<step><cmd>ls -l /dev/ttyUSB0</cmd><out>crw-rw---- 1 root dialout 188, 0 Oct  7 10:12 /dev/ttyUSB0</out>The first letter is <code>c</code>: a device that gives characters. Only root and the group <code>dialout</code> may use it.</step>
+<step><cmd>stty -F /dev/ttyUSB0 9600 raw</cmd><out></out>Set the speed that the program on the board uses.</step>
+<step><cmd>head -n 4 /dev/ttyUSB0 | tee temp.log</cmd><out>12:00:01 24.5
+12:00:02 24.6
+12:00:03 27.9
+12:00:04 24.6</out>Listen for four lines, and keep them in a file.</step>
+<step><cmd>sort -k 2,2nr temp.log | head -n 1</cmd><out>12:00:03 27.9</out>From here it is the same as with any other file.</step>
+</worked>
+<trap><b>"Permission denied" does not mean that the board is broken.</b> You are not in the group <code>dialout</code> yet, or you have not logged in again since. Do not work as root because of it.</trap>
+<trap><b>Strange signs in place of numbers.</b> The two sides use different speeds. Look at the number in <code>Serial.begin(...)</code> on the board.</trap>
+<take>A board is a file. Find it, get into its group, set the speed, then use the tools you know.</take>
+<ask><q>You plug in a board. How do you find the name of its file?</q><opt>Search in your home folder</opt><opt ok>Look at the last lines of dmesg</opt><opt>ls -a</opt><opt>Restart the computer</opt><why>The kernel writes a line when a device appears, with the name such as ttyUSB0.</why></ask>
+<ask><q>cat /dev/ttyUSB0 shows only strange signs. What do you check first?</q><opt>The cable</opt><opt>The group dialout</opt><opt ok>The speed on both sides</opt><opt>The size of the file</opt><why>If you were not allowed to read, there would be an error message. Strange signs mean that the bits are read at the wrong moments.</why></ask>
+</lesson>
+<lesson id="aiml/why">
+<h>Why AI people live in the terminal</h>
+<sum>Models are trained on machines without a screen. The way to them is a shell.</sum>
+<picture>A big kitchen in another city. You cannot stand at the stove, but you have a telephone line to the cook. The terminal is that line.</picture>
+<notes>
+<p>A graphics card for training costs more than a car. So it stands in a data centre, runs Linux, and is shared. You reach it with SSH, and there is no desktop.</p>
+<p>All the pieces of this course come together there:</p>
+<table class="t"><tr><th>Task</th><th>What you use</th></tr><tr><td>go to the machine</td><td><code>ssh</code>, <code>scp</code>, <code>rsync</code></td></tr><tr><td>look at a large data file</td><td><code>head</code>, <code>wc</code>, <code>cut</code>, <code>awk</code></td></tr><tr><td>clean the data</td><td><code>grep</code>, <code>sed</code>, <code>sort -u</code></td></tr><tr><td>let the training run overnight</td><td><code>tmux</code>, <code>nohup</code></td></tr><tr><td>see how it is doing</td><td><code>tail -f</code>, <code>nvidia-smi</code></td></tr><tr><td>do it again next week</td><td>scripts, <code>make</code>, <code>cron</code>, <code>git</code></td></tr></table>
+<p><mark>Look at the data before you load it.</mark> A file of 20 GB does not fit into pandas, but <code>head</code> shows its first lines at once.</p>
+</notes>
+<worked><goal>Get to know a data set without opening it.</goal>
+<step><cmd>head -n 3 scores.csv; wc -l scores.csv</cmd>What are the columns, and how many rows?</step>
+<step><cmd>awk -F, 'NR == 1 {print NF " columns"}' scores.csv</cmd>Count the columns.</step>
+<step><cmd>awk -F, 'NF != 3' scores.csv | wc -l</cmd>Rows with the wrong number of columns: none. Such rows are a common reason why a program stops.</step>
+<step><cmd>tail -n +2 scores.csv | cut -d, -f2 | sort | uniq -c</cmd>How often does each class appear? Now you know whether the data is balanced.</step>
+<step><cmd>tail -n +2 scores.csv | shuf --random-source=notes.txt | head -n 2</cmd><out>Esha,Maths,95
+Bilal,Maths,67</out>A random sample. With a fixed source you get the same one next time.</step>
+</worked>
+<trap><b>Do not open a huge file with an editor or <code>cat</code>.</b> Use <code>less</code> or <code>head</code>. They read only what they show.</trap>
+<take>Same commands, bigger files, no screen.</take>
+<ask><q>A 30 GB CSV file. How do you see its columns fastest?</q><opt>Open it in a spreadsheet</opt><opt>cat data.csv</opt><opt ok>head -n 1 data.csv</opt><opt>Load it in Python</opt><why>head reads the first line and stops, however big the file is.</why></ask>
+</lesson>
+
+<lesson id="aiml/env">
+<h>Python environments</h>
+<sum>Each project gets its own drawer of packages, so that they do not quarrel.</sum>
+<picture>Two cooks need two different kinds of flour. If there is only one jar, one of them is unhappy. So each gets a shelf.</picture>
+<notes>
+<p>Project A needs version 1 of a library, project B needs version 2. A <b>virtual environment</b> is a folder with its own Python and its own packages.</p>
+<table class="t"><tr><td><code>python3 -m venv .venv</code></td><td>make one in the folder <code>.venv</code></td></tr><tr><td><code>source .venv/bin/activate</code></td><td>go in</td></tr><tr><td><code>pip install numpy</code></td><td>install into it</td></tr><tr><td><code>pip freeze &gt; requirements.txt</code></td><td>write down all versions</td></tr><tr><td><code>pip install -r requirements.txt</code></td><td>install the same again elsewhere</td></tr><tr><td><code>deactivate</code></td><td>go out</td></tr></table>
+<h3>There is no magic in activate</h3>
+<p>It is a small shell script. <mark>It puts <code>.venv/bin</code> at the front of PATH</mark>, so that this <code>python</code> is found first. And now you know why it has to be <code>source</code>d: a child shell could not change your PATH.</p>
+<p><code>conda</code> does the same and can also install things that are not Python. Tools such as <code>uv</code> are a fast alternative to pip and venv.</p>
+</notes>
+<worked><goal>An environment for a new project.</goal>
+<step><cmd>python3 -m venv .venv; ls .venv</cmd><out>bin  include  lib  lib64  pyvenv.cfg</out>Just a folder.</step>
+<step><cmd>source .venv/bin/activate; which python</cmd><out>/home/student/app/.venv/bin/python</out>Now this Python is found first. The prompt shows <code>(.venv)</code>.</step>
+<step><cmd>pip install numpy | tail -n 1</cmd><out>Successfully installed numpy-2.3.3</out>It goes into the folder, not into the system.</step>
+<step><cmd>pip freeze &gt; requirements.txt; cat requirements.txt</cmd><out>numpy==2.3.3</out>A shopping list for the next machine.</step>
+<step><cmd>deactivate; which python3</cmd><out>/usr/bin/python3</out>Back to the Python of the system.</step>
+</worked>
+<trap><bad>sudo pip install numpy</bad><good>source .venv/bin/activate; pip install numpy</good>Ubuntu itself uses the system's Python. If you change its packages, parts of the system may stop working.</trap>
+<trap><b>Do not put <code>.venv</code> into Git.</b> It is large and only works on your machine. Commit <code>requirements.txt</code>.</trap>
+<take>One project, one environment, one requirements.txt.</take>
+<ask><q>Why does  ./.venv/bin/activate  not work, while  source .venv/bin/activate  does?</q><opt>source is faster</opt><opt ok>A child shell cannot change the PATH of your shell</opt><opt>activate is a Python file</opt><opt>./ needs sudo</opt><why>Sourced, the script runs in your own shell and changes your own PATH.</why></ask>
+</lesson>
+
+<lesson id="aiml/ssh">
+<h>Work on a remote GPU machine</h>
+<sum>A short name for the server, your files over there, and its notebook in your browser.</sum>
+<picture>A pneumatic tube through the wall. You put something in on your side, and it comes out in the other room.</picture>
+<notes>
+<h3>A short name</h3>
+<p>Write the details once into <code>~/.ssh/config</code>:</p>
+<pre class="diagram">Host gpu
+    HostName 10.24.8.15
+    User student
+    IdentityFile ~/.ssh/id_ed25519</pre>
+<p>From then on <code>ssh gpu</code> is enough, and <code>scp</code> and <code>rsync</code> know the name, too.</p>
+<h3>Move data</h3>
+<table class="t"><tr><td><code>scp data.csv gpu:~/</code></td><td>copy a file</td></tr><tr><td><code>rsync -avP data/ gpu:data/</code></td><td>copy only what is new or changed, with progress, and go on after a break</td></tr></table>
+<h3>A tunnel</h3>
+<p>Jupyter runs on the server at port 8888, but only for the server itself. <mark><code>ssh -L 8888:localhost:8888 gpu</code> connects your port 8888 with the one over there.</mark> Then open <code>http://localhost:8888</code> on your own machine.</p>
+</notes>
+<worked><goal>Send the data, start a notebook over there, and use it here.</goal>
+<step><cmd>rsync -avP data/ gpu:data/</cmd><out>sending incremental file list
+train.csv
+    104,857,600 100%   48.31MB/s    0:00:02
+sent 104,883,512 bytes  received 38 bytes</out>If the connection breaks, run it again. It goes on where it stopped.</step>
+<step><cmd>ssh gpu 'ls -lh data'</cmd><out>total 100M
+-rw-r--r-- 1 student student 100M Oct  7 10:31 train.csv</out>A command after the name runs over there and shows you the result here.</step>
+<step><cmd>ssh -L 8888:localhost:8888 gpu</cmd><out>student@gpu:~$ jupyter lab --no-browser --port 8888</out>Log in with a tunnel, then start Jupyter without a browser.</step>
+</worked>
+<trap><b>The slash at the end matters for rsync.</b> <code>data/</code> means the content, <code>data</code> means the folder itself.</trap>
+<trap><b>Do not open Jupyter to the whole internet</b> with <code>--ip 0.0.0.0</code>. Whoever finds it can run programs in your name. Use a tunnel.</trap>
+<take>config for the name, rsync for the data, -L for the browser.</take>
+<ask><q>In  ssh -L 9000:localhost:8888 gpu , which address do you open on your own machine?</q><opt>localhost:8888</opt><opt ok>localhost:9000</opt><opt>gpu:9000</opt><opt>gpu:8888</opt><why>The first number is the port on your side.</why></ask>
+</lesson>
+
+<lesson id="aiml/tmux">
+<h>tmux: keep running after I leave</h>
+<sum>A terminal that lives on the server. You can go away and come back.</sum>
+<picture>A television that stays on when you leave the room. You come back, sit down, and the film has gone on.</picture>
+<notes>
+<p>If your SSH connection breaks, the server ends your shell and everything in it. Training for ten hours is lost. <mark>In tmux, the shell belongs to tmux and not to your connection.</mark></p>
+<table class="t"><tr><td><code>tmux new -s train</code></td><td>a new session called train</td></tr><tr><td><kbd>Ctrl</kbd> <kbd>B</kbd>, then <kbd>D</kbd></td><td><b>d</b>etach: leave, and it goes on</td></tr><tr><td><code>tmux ls</code></td><td>which sessions are there?</td></tr><tr><td><code>tmux attach -t train</code></td><td>go back in</td></tr><tr><td><code>tmux kill-session -t train</code></td><td>end it</td></tr></table>
+<h3>Inside, always after Ctrl B</h3>
+<table class="t"><tr><td><kbd>C</kbd></td><td>a new window</td></tr><tr><td><kbd>N</kbd>, <kbd>0</kbd> to <kbd>9</kbd></td><td>next window, window by number</td></tr><tr><td><kbd>%</kbd></td><td>split into left and right</td></tr><tr><td><kbd>"</kbd></td><td>split into top and bottom</td></tr><tr><td>arrow keys</td><td>go to another part</td></tr><tr><td><kbd>[</kbd></td><td>scroll back, <kbd>Q</kbd> to leave</td></tr></table>
+<p>For a single command without any window, <code>nohup python train.py &gt; log.txt 2&gt;&amp;1 &amp;</code> is enough. <code>screen</code> is an older tool like tmux.</p>
+</notes>
+<worked><goal>Start in the evening, look in the morning.</goal>
+<step><cmd>tmux new -s train</cmd><out>[train] 0:bash*                          "gpu" 18:02 07-Oct-26</out>A new shell with a green bar at the bottom.</step>
+<step><cmd>python train.py</cmd><out>epoch 1/50  loss 2.31
+[detached (from session train)]</out>Start it, then press <kbd>Ctrl</kbd> <kbd>B</kbd> and <kbd>D</kbd>. Now you may log out.</step>
+<step><cmd>tmux ls</cmd><out>train: 1 windows (created Wed Oct  7 18:02:11 2026)</out>The next morning, after a new <code>ssh gpu</code>: it is still there.</step>
+<step><cmd>tmux attach -t train</cmd><out>epoch 49/50  loss 0.18
+epoch 50/50  loss 0.18
+saved model.pt</out>Everything is as you left it, only further on.</step>
+</worked>
+<trap><b><code>exit</code> ends the session, <kbd>Ctrl</kbd> <kbd>B</kbd> <kbd>D</kbd> only leaves it.</b></trap>
+<trap><b>Start tmux on the server</b>, not on your laptop. Otherwise it is your laptop that must stay on.</trap>
+<take>new, detach, attach. The work belongs to tmux, not to the connection.</take>
+<ask><q>You closed your laptop during a training in tmux on the server. What happened?</q><opt>It stopped</opt><opt>It paused until you come back</opt><opt ok>It went on</opt><opt>It moved to your laptop</opt><why>Only the connection was closed. The tmux session keeps running on the server.</why></ask>
+</lesson>
+
+<lesson id="aiml/gpu">
+<h>Watch the GPU</h>
+<sum>Is it busy, is the memory full, and who is using it?</sum>
+<picture>The dashboard of a shared taxi: how fast, how full, and who is sitting in it.</picture>
+<notes>
+<p><code>nvidia-smi</code> shows all graphics cards of the machine. Four things matter:</p>
+<table class="t"><tr><td><b>GPU-Util</b></td><td>how busy it is. Near 100% is good; you paid for it.</td></tr><tr><td><b>Memory-Usage</b></td><td>if it is full, your program stops with "CUDA out of memory"</td></tr><tr><td><b>Temp</b>, <b>Pwr</b></td><td>temperature and power</td></tr><tr><td><b>Processes</b></td><td>which PID uses how much</td></tr></table>
+<h3>Watch and choose</h3>
+<table class="t"><tr><td><code>watch -n 1 nvidia-smi</code></td><td>again every second</td></tr><tr><td><code>CUDA_VISIBLE_DEVICES=1 python train.py</code></td><td>use only card number 1. This is a variable for one command, as in week 5.</td></tr><tr><td><code>nvidia-smi --query-gpu=memory.used --format=csv</code></td><td>only the numbers, for a script</td></tr></table>
+<h3>What the numbers tell you</h3>
+<p><mark>Low use and a busy processor</mark>: the card is waiting for data. Load the data with more workers. <b>Full memory</b>: take a smaller batch. <b>No process, but full memory</b>: an old run is still there. Find its PID and end it.</p>
+</notes>
+<worked><goal>See what is happening on a shared machine, and take the free card.</goal>
+<step><cmd>nvidia-smi --query-gpu=index,utilization.gpu,memory.used,memory.total --format=csv</cmd><out>index, utilization.gpu [%], memory.used [MiB], memory.total [MiB]
+0, 97 %, 22310 MiB, 24576 MiB
+1, 0 %, 4 MiB, 24576 MiB</out>Card 0 is busy, card 1 is free.</step>
+<step><cmd>CUDA_VISIBLE_DEVICES=1 python train.py</cmd><out>Using cuda:0
+epoch 1/50  loss 2.31</out>The program sees only one card and calls it 0.</step>
+<step><cmd>nvidia-smi --query-compute-apps=pid,used_memory --format=csv</cmd><out>pid, used_gpu_memory [MiB]
+31402, 22306 MiB
+31877, 9120 MiB</out>Two programs, one on each card.</step>
+<step><cmd>ps -o user,etime,cmd -p 31402</cmd><out>USER       ELAPSED CMD
+asha       08:14:52 python finetune.py</out>Who is on card 0? Ask before you end somebody else's work.</step>
+</worked>
+<trap><b>"CUDA out of memory"</b> is about the memory of the graphics card, not about RAM. <code>free -h</code> does not help you here.</trap>
+<take>Util high is good, memory full is not, and look who is there before you start.</take>
+<ask><q>GPU use is at 15%, while all CPU cores are at 100%. What is the likely reason?</q><opt>The GPU is broken</opt><opt ok>The GPU is waiting for data</opt><opt>The batch is too large</opt><opt>The network is too slow</opt><why>Preparing the data takes longer than calculating with it.</why></ask>
+</lesson>
+
+<lesson id="aiml/logs">
+<h>Keep an eye on a training run</h>
+<sum>Write everything into a log, watch it live, and pull numbers out of it.</sum>
+<picture>The black box of an aeroplane. Usually nobody looks at it. When something goes wrong, you are glad to have it.</picture>
+<notes>
+<table class="t"><tr><td><code>python train.py 2&gt;&amp;1 | tee train.log</code></td><td>see it and keep it, with all errors</td></tr><tr><td><code>python -u …</code></td><td><b>u</b>nbuffered: lines appear at once, not in blocks</td></tr><tr><td><code>tail -f train.log</code></td><td>follow a file while it grows; <kbd>Ctrl</kbd> <kbd>C</kbd> to stop</td></tr><tr><td><code>train_$(date +%F_%H%M).log</code></td><td>a new name for each run</td></tr></table>
+<h3>From text to numbers</h3>
+<p>If every line looks like <code>epoch 3 loss 1.20</code>, then awk can read it. <mark>So print one line per epoch, always with the same shape.</mark> That is worth more than a pretty progress bar.</p>
+<h3>Stop at the right moment</h3>
+<p><code>grep -q nan train.log</code> finds a run that has gone wrong. In a script, this can end it and save you a night of electricity.</p>
+</notes>
+<worked><goal>Find the best epoch in a log.</goal>
+<step><cmd>printf 'epoch %d loss %s\n' 1 2.31 2 1.64 3 1.20 4 0.97 5 1.05 &gt; train.log; cat train.log</cmd>A small log to practise with.</step>
+<step><cmd>tail -n 1 train.log</cmd>How far is it?</step>
+<step><cmd>awk '{print $4, $2}' train.log | sort -n | head -n 1</cmd>The lowest loss, and in which epoch.</step>
+<step><cmd>awk 'NR &gt; 1 &amp;&amp; $4 &gt; last {print "worse at epoch " $2} {last = $4}' train.log</cmd>Compare each line with the one before. From here on it no longer gets better.</step>
+<step><cmd>awk '{n = int($4 * 10); s = ""; for (i = 0; i &lt; n; i++) s = s "#"; print $2, s}' train.log</cmd>A curve without any graphics.</step>
+<step><cmd>grep -q nan train.log &amp;&amp; echo "stop it" || echo "looks fine"</cmd>A check that a script could make every minute.</step>
+</worked>
+<trap><bad>python train.py | tee log</bad><good>python train.py 2&gt;&amp;1 | tee log</good>Error messages use stream 2. Without <code>2&gt;&amp;1</code> the most important lines are missing.</trap>
+<trap><b>The log stays empty, although the program is running?</b> Python collects output when it does not go to a screen. Use <code>python -u</code>.</trap>
+<take>One line per epoch, tee into a file, tail -f to watch, awk to ask.</take>
+<ask><q>You want to see the output now and also have it in a file. Which one?</q><opt>python train.py &gt; log</opt><opt ok>python -u train.py 2&gt;&amp;1 | tee log</opt><opt>python train.py &lt; log</opt><opt>tail -f train.py</opt><why>tee passes the text on and writes it to a file at the same time.</why></ask>
+</lesson>
+
+<lesson id="aiml/docker">
+<h>Containers: "it works on my machine"</h>
+<sum>Pack the program together with everything it needs, and run the same thing anywhere.</sum>
+<picture>A tiffin box. Rice, dal and sabzi are all packed at home. Wherever you open it, you have the same meal.</picture>
+<notes>
+<p>An <b>image</b> is a packed file system: Linux tools, Python, libraries, your code. A <b>container</b> is a running copy of it.</p>
+<table class="t"><tr><td><code>docker run -it ubuntu bash</code></td><td>a shell in a fresh Ubuntu</td></tr><tr><td><code>docker build -t myapp .</code></td><td>make an image from a <code>Dockerfile</code></td></tr><tr><td><code>docker ps</code>, <code>docker ps -a</code></td><td>running containers, all containers</td></tr><tr><td><code>docker images</code></td><td>your images</td></tr><tr><td><code>docker logs name</code></td><td>the output of a container</td></tr><tr><td><code>docker stop name</code></td><td>end it</td></tr></table>
+<p>Useful options: <code>-v ~/data:/data</code> shows a folder of yours inside, <code>-p 8000:80</code> connects a port, <code>--rm</code> tidies up at the end, <code>--gpus all</code> gives access to the graphics cards.</p>
+<h3>A Dockerfile is a recipe</h3>
+<pre class="diagram">FROM python:3.12-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+COPY . .
+CMD ["python", "train.py"]</pre>
+<p><mark>Each line is a layer that is remembered</mark>, just like the targets of make. The packages stand before the code because they change less often. So a change in the code does not install everything again.</p>
+<p>A container is not a complete computer. It uses the kernel of the host, so it starts in a second.</p>
+</notes>
+<worked><goal>Build an image and run it.</goal>
+<step><cmd>docker build -t trainer .</cmd><out>[+] Building 21.4s (10/10) FINISHED
+ => naming to docker.io/library/trainer</out>Every line of the recipe is carried out.</step>
+<step><cmd>docker run --rm -v ~/data:/data trainer</cmd><out>epoch 1/3  loss 2.31
+epoch 2/3  loss 1.64
+epoch 3/3  loss 1.20</out>It runs with its own Python, on your data.</step>
+<step><cmd>docker images</cmd><out>REPOSITORY   TAG       IMAGE ID       CREATED          SIZE
+trainer      latest    6d1f0a9c2b7e   2 minutes ago    412MB</out>You can give this image to others, and it will behave the same there.</step>
+</worked>
+<trap><b>What you write inside a container is gone with it.</b> Results belong in a folder that you connect with <code>-v</code>.</trap>
+<trap><b>No passwords in the image.</b> Everybody who has the image can read them. Pass them with <code>-e</code> or <code>--env-file</code> when you start it.</trap>
+<take>The image is the recipe result, the container is it running, and -v keeps your data.</take>
+<ask><q>You stop a container that was started with --rm. Where are the files it wrote into /tmp?</q><opt>In your own /tmp</opt><opt>In the image</opt><opt ok>Gone</opt><opt>In your home folder</opt><why>Only folders connected with -v are outside the container.</why></ask>
+<ask><q>Why is  COPY requirements.txt  before  COPY . . ?</q><opt>Alphabetical order</opt><opt ok>So that the packages are not installed again after each change in the code</opt><opt>It is required by Python</opt><opt>To make the image smaller</opt><why>Docker reuses layers until one has changed. Everything after that is done again.</why></ask>
+</lesson>

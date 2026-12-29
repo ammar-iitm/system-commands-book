@@ -1,0 +1,90 @@
+<lesson id="software/os">
+<h>Which system is this, and who may change it?</h>
+<sum>Before you install anything, find out what you are on, and understand what sudo does.</sum>
+<picture>A shop asks for your shoe size before it brings a box. The package manager needs to know your distribution, its version and your processor.</picture>
+<notes>
+<p>Software for one distribution does not always fit another. Three facts decide what fits:</p>
+<table class="t"><tr><td><code>cat /etc/os-release</code></td><td>the distribution and its version</td></tr><tr><td><code>uname -r</code></td><td>the kernel version</td></tr><tr><td><code>uname -m</code></td><td>the processor: <code>x86_64</code> for Intel and AMD, <code>aarch64</code> for ARM</td></tr></table>
+<h3>Families</h3>
+<table class="t"><tr><th>Family</th><th>Package file</th><th>Tool</th></tr><tr><td>Debian, Ubuntu, Mint</td><td><code>.deb</code></td><td><code>apt</code>, <code>dpkg</code></td></tr><tr><td>Fedora, Red Hat, Rocky</td><td><code>.rpm</code></td><td><code>dnf</code>, <code>rpm</code></td></tr><tr><td>Arch</td><td><code>.pkg.tar.zst</code></td><td><code>pacman</code></td></tr></table>
+<h3>How important is a package?</h3>
+<p>Every Debian package has a priority: <code>required</code> (the system breaks without it), <code>important</code>, <code>standard</code>, <code>optional</code> and <code>extra</code>. You will see it in <code>apt show</code>.</p>
+<h3>sudo</h3>
+<p>Installing writes into system folders, and those belong to <b>root</b>. <code>sudo cmd</code> runs <mark>this one command</mark> as root, after asking for <i>your</i> password. The file <code>/etc/sudoers</code> says who may do that, and every use is written to a log.</p>
+</notes>
+<worked><goal>A download page offers four files. Find out which one is yours.</goal>
+<step><cmd>cat /etc/os-release</cmd>Ubuntu, version 24.04. So you want a <code>.deb</code> file, not an <code>.rpm</code>.</step>
+<step><cmd>uname -m</cmd>The processor is <code>x86_64</code>. Debian packages call this <code>amd64</code>, also on Intel machines.</step>
+<step><cmd>whoami</cmd>You are a normal user.</step>
+<step><cmd>sudo whoami</cmd><out>[sudo] password for student:
+root</out>The same command with <code>sudo</code> runs as root. While you type the password, nothing appears on the screen. That is normal.</step>
+</worked>
+<trap><b>sudo is not a repair button.</b> If "permission denied" surprises you, first find out why. A file created with sudo belongs to root, and then you need sudo again to change it.</trap>
+<trap><bad>sudo echo hi &gt; /etc/motd</bad><good>echo hi | sudo tee /etc/motd</good>The <code>&gt;</code> is done by your own shell before sudo starts, so it has no extra rights.</trap>
+<take>Know your distribution, version and processor. Use sudo for one command at a time.</take>
+<ask><q>uname -m prints aarch64. Which package fits?</q><opt>tool_amd64.deb</opt><opt ok>tool_arm64.deb</opt><opt>tool_i386.deb</opt><opt>Any of them</opt><why>aarch64 is the 64-bit ARM processor, and Debian calls it arm64.</why></ask>
+<ask><q>Whose password does sudo ask for?</q><opt>root's</opt><opt ok>Your own</opt><opt>The administrator's</opt><opt>None</opt><why>You prove that you are you. The sudoers file then says whether you may act as root.</why></ask>
+</lesson>
+
+<lesson id="software/apt">
+<h>apt: install from a trusted shelf</h>
+<sum>Do not hunt for installers on websites. Ask apt, and it brings the program and everything it needs.</sum>
+<picture>A library. The catalogue tells you what exists (<code>update</code>), and you order a book (<code>install</code>). If the catalogue is a year old, you ask for editions that are no longer there.</picture>
+<notes>
+<p>Packages live in <b>repositories</b>, servers run by your distribution. <code>/etc/apt/sources.list</code> and the folder <code>sources.list.d</code> say which ones you use. Every package is signed, so apt notices if someone tampered with it.</p>
+<h3>Two commands that sound alike</h3>
+<table class="t"><tr><td><code>sudo apt update</code></td><td>download the new <mark>catalogue</mark>. Installs nothing.</td></tr><tr><td><code>sudo apt upgrade</code></td><td>bring the <mark>programs</mark> you have to the newest version</td></tr></table>
+<h3>The rest</h3>
+<table class="t"><tr><td><code>apt search word</code></td><td>look in names and descriptions</td></tr><tr><td><code>apt show pkg</code></td><td>version, size, what it depends on</td></tr><tr><td><code>sudo apt install pkg</code></td><td>install, with everything it needs</td></tr><tr><td><code>sudo apt remove pkg</code></td><td>remove, but keep the settings</td></tr><tr><td><code>sudo apt purge pkg</code></td><td>remove the settings as well</td></tr><tr><td><code>sudo apt autoremove</code></td><td>remove helpers that nobody needs any more</td></tr><tr><td><code>sudo apt reinstall pkg</code></td><td>put damaged files back</td></tr><tr><td><code>sudo apt clean</code></td><td>delete the downloaded package files</td></tr></table>
+<p>In scripts you will see <code>apt-get</code> and <code>apt-cache</code>. They are the older tools behind apt, and their output never changes shape, which is what scripts want: <code>apt-cache search word</code>, <code>apt-cache show pkg</code>, <code>apt-get install pkg</code>. <code>synaptic</code> and <code>aptitude</code> do the same with a window or a menu.</p>
+</notes>
+<worked><goal>Install the program tree, look at what it brought, and remove it again.</goal>
+<step><cmd>sudo apt update</cmd><out>Hit:1 http://archive.ubuntu.com/ubuntu noble InRelease
+Get:2 http://security.ubuntu.com/ubuntu noble-security InRelease [126 kB]
+12 packages can be upgraded.</out>Get the fresh catalogue. Do this first, every time.</step>
+<step><cmd>apt search ^tree$</cmd><out>tree/noble 2.1.1-2 amd64
+  displays an indented directory tree, in color</out>Check that the name is right.</step>
+<step><cmd>sudo apt install tree</cmd><out>The following NEW packages will be installed:
+  tree
+0 upgraded, 1 newly installed, 0 to remove and 12 not upgraded.
+Setting up tree (2.1.1-2) ...</out>Read the summary before you answer yes. "to remove" should be 0 unless you expect otherwise.</step>
+<step><cmd>sudo apt remove tree</cmd><out>Removing tree (2.1.1-2) ...</out>Gone again.</step>
+</worked>
+<trap><b>"Unable to locate package"</b> usually means an old catalogue or a wrong name. Run <code>sudo apt update</code>, then search.</trap>
+<trap><b>"Could not get lock"</b> means that another apt is working, often the automatic updates. Wait a minute. Do not delete the lock file.</trap>
+<take>update refreshes the catalogue. upgrade changes your programs.</take>
+<ask><q>You ran sudo apt update. What changed?</q><opt>All programs are newer</opt><opt>The kernel was replaced</opt><opt ok>Only the list of available packages</opt><opt>Unused packages were removed</opt><why>update fetches the catalogue. upgrade is the one that installs newer versions.</why></ask>
+<ask><q>A program needs two libraries. What do you have to do with apt?</q><opt>Install the libraries first, by hand</opt><opt ok>Nothing: apt installs them too</opt><opt>Download them from a website</opt><opt>Restart the machine</opt><why>Each package names what it depends on, and apt works out the full list.</why></ask>
+</lesson>
+
+<lesson id="software/dpkg">
+<h>dpkg: what is really on my disk?</h>
+<sum>apt does the shopping. dpkg unpacks the box and remembers where every file went.</sum>
+<picture>apt orders furniture and has all the parts delivered. dpkg is the person who puts one box together and writes down which screw belongs to what.</picture>
+<notes>
+<p><code>apt</code> uses <code>dpkg</code> underneath. You need dpkg itself for two things: to install <mark>one <code>.deb</code> file</mark> that you downloaded, and to ask questions.</p>
+<table class="t"><tr><td><code>dpkg -l pattern</code></td><td><b>l</b>ist installed packages</td></tr><tr><td><code>dpkg -s pkg</code></td><td><b>s</b>tatus of one package</td></tr><tr><td><code>dpkg -L pkg</code></td><td>which files did this package bring?</td></tr><tr><td><code>dpkg -S /path</code></td><td><b>S</b>earch: which package does this file belong to?</td></tr><tr><td><code>sudo dpkg -i x.deb</code></td><td><b>i</b>nstall one file</td></tr></table>
+<h3>Read the file name</h3>
+<pre class="diagram">tree_2.1.1-2_amd64.deb
+name _ version - revision _ processor</pre>
+<p>An RPM is named the same way with other separators: <code>tree-2.1.1-2.x86_64.rpm</code>. The word <code>all</code> (or <code>noarch</code>) means that it fits every processor.</p>
+<h3>dpkg does not fetch what is missing</h3>
+<p>If the package needs a library that you do not have, dpkg stops with "dependency problems". <code>sudo apt install -f</code> then gets the missing parts. Or let apt do it all: <code>sudo apt install ./x.deb</code>, with <code>./</code> so that it knows you mean a file.</p>
+<h3>Is the download genuine?</h3>
+<p><code>sha256sum file</code> prints a fingerprint. Compare it with the one on the website. If a single byte is different, the whole fingerprint is different. The older <code>md5sum</code> (128 bits) is fine for spotting a broken download, but not against an attacker. SHA-256 is safe for both.</p>
+</notes>
+<worked><goal>Find out where the command ls comes from, and check a file's fingerprint.</goal>
+<step><cmd>dpkg -S /usr/bin/ls</cmd><out>coreutils: /usr/bin/ls</out>The file belongs to the package <code>coreutils</code>.</step>
+<step><cmd>dpkg -L coreutils | grep bin/ | head -n 4</cmd><out>/usr/bin/[
+/usr/bin/arch
+/usr/bin/b2sum
+/usr/bin/base32</out>The question the other way round: what else did that package bring?</step>
+<step><cmd>sha256sum hello.sh</cmd>The fingerprint of a file: 64 characters, then the name.</step>
+<step><cmd>echo "# changed" &gt;&gt; hello.sh; sha256sum hello.sh</cmd>One more line in the file, and the fingerprint has nothing in common with the first one.</step>
+</worked>
+<trap><b><code>-L</code> and <code>-S</code> are easy to mix up.</b> L goes from a package to its files. S goes from a file to its package.</trap>
+<trap><b>A <code>.deb</code> from a website can do anything on your machine</b>, because it is installed as root. Prefer the repository. If you must, check where the file comes from.</trap>
+<take>apt fetches packages and what they need. dpkg handles one file and answers questions.</take>
+<ask><q>You found /usr/bin/convert on a server. Which command names its package?</q><opt>dpkg -L /usr/bin/convert</opt><opt ok>dpkg -S /usr/bin/convert</opt><opt>apt update</opt><opt>dpkg -i convert</opt><why>-S searches the installed packages for a file.</why></ask>
+<ask><q>sudo dpkg -i app.deb reports missing dependencies. What helps?</q><opt>Run it again</opt><opt>chmod +x app.deb</opt><opt ok>sudo apt install -f</opt><opt>sudo apt update only</opt><why>-f stands for fix-broken: apt fetches what the package needs and finishes the job.</why></ask>
+</lesson>

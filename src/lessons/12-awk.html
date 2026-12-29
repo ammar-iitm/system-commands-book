@@ -1,0 +1,136 @@
+<lesson id="awk/model">
+<h>awk: lines that know their columns</h>
+<sum>grep sees lines. awk sees a table, with rows and numbered columns.</sum>
+<picture>A clerk with a register. For each row: does the rule apply? Then do this with column 2 and column 4.</picture>
+<notes>
+<p>awk is named after Aho, Weinberger and Kernighan. It reads line by line and cuts each line into <b>fields</b>:</p>
+<table class="t"><tr><td><code>$1</code>, <code>$2</code>, …</td><td>the fields, counted from 1</td></tr><tr><td><code>$0</code></td><td>the whole line</td></tr><tr><td><code>NF</code></td><td><b>n</b>umber of <b>f</b>ields in this line. So <code>$NF</code> is the last one.</td></tr><tr><td><code>NR</code></td><td><b>n</b>umber of the <b>r</b>ecord: the line number</td></tr></table>
+<h3>pattern { action }</h3>
+<p>An awk program is a list of such pairs. <mark>If the pattern is true for a line, the action runs.</mark> Both halves may be left out: without a pattern the action runs for every line, and without an action the line is printed.</p>
+<table class="t"><tr><th>Pattern</th><th>Lines</th></tr><tr><td><code>/Sales/</code></td><td>that match</td></tr><tr><td><code>$4 &gt; 50000</code></td><td>where column 4 is bigger</td></tr><tr><td><code>$2 ~ /^A/</code></td><td>where column 2 matches; <code>!~</code> for the opposite</td></tr><tr><td><code>NR==2, NR==4</code></td><td>from line 2 to 4</td></tr><tr><td><code>BEGIN</code></td><td>once, before the first line</td></tr><tr><td><code>END</code></td><td>once, after the last line</td></tr></table>
+<p>Fields are separated by any amount of space, unless you say <code>-F,</code> or <code>-F:</code>.</p>
+</notes>
+<worked><goal>Ask questions about employees.txt (number, name, department, salary).</goal>
+<step><cmd>head -n 2 employees.txt</cmd>Four columns.</step>
+<step><cmd>awk '{print $2, $4}' employees.txt | head -n 3</cmd>Two columns from every line. The comma prints a space.</step>
+<step><cmd>awk '$4 &gt; 55000' employees.txt</cmd>A pattern without an action: the lines where it is true.</step>
+<step><cmd>awk '$3 == "Sales" {print $2 " sells"}' employees.txt</cmd>Pattern and action. Text is written in double quotes, and things next to each other are joined.</step>
+<step><cmd>awk -F, 'NR &gt; 1 {print $1}' scores.csv | head -n 2</cmd>With commas as separator, and without the heading.</step>
+<step><cmd>awk 'END {print NR " lines"}' fruits.txt</cmd>After the last line, NR is the number of lines.</step>
+</worked>
+<trap><bad>awk "{print $1}" f</bad><good>awk '{print $1}' f</good>In double quotes the shell replaces <code>$1</code>, usually by nothing, and you get whole lines.</trap>
+<trap><b><code>print $1 $2</code> joins them without a space.</b> Write <code>print $1, $2</code>.</trap>
+<trap><b><code>=</code> assigns, <code>==</code> compares.</b> <code>$3 = "Sales"</code> as a pattern changes column 3 in every line.</trap>
+<take>pattern { action }: when is it true, and what to do then.</take>
+<ask><q>What does  awk '{print $NF}'  print?</q><opt>The number of fields</opt><opt ok>The last field of each line</opt><opt>The first field</opt><opt>The line number</opt><why>NF is the number of fields. With $ in front you get the field with that number, which is the last.</why></ask>
+<ask><q>What does  awk 'NR==3' f  do?</q><opt>Prints the third column</opt><opt ok>Prints line 3</opt><opt>Prints the number 3</opt><opt>Nothing, the action is missing</opt><why>The pattern is true for line 3 only. Without an action, the line is printed.</why></ask>
+</lesson>
+
+<lesson id="awk/builtin">
+<h>Separators and built-in variables</h>
+<sum>Tell awk how the input is cut, and how the output is put together.</sum>
+<picture>A letter opener and a stapler. FS says where to cut, OFS says what goes between the pieces when they are joined again.</picture>
+<notes>
+<table class="t"><tr><th></th><th>Between fields</th><th>Between lines</th></tr><tr><td>input</td><td><code>FS</code></td><td><code>RS</code></td></tr><tr><td>output</td><td><code>OFS</code></td><td><code>ORS</code></td></tr></table>
+<p><code>-F:</code> is the short form of <code>BEGIN {FS=":"}</code>. FS may be a regex: <code>-F'[,;]'</code> cuts at both.</p>
+<table class="t"><tr><td><code>NR</code> / <code>FNR</code></td><td>line number over all files / in this file</td></tr><tr><td><code>FILENAME</code></td><td>the current file</td></tr><tr><td><code>ENVIRON["HOME"]</code></td><td>environment variables</td></tr><tr><td><code>ARGC</code>, <code>ARGV</code></td><td>the arguments, counted from 0</td></tr><tr><td><code>OFMT</code></td><td>how decimals are printed</td></tr></table>
+<h3>The strange $1=$1</h3>
+<p>awk puts a line together again <mark>only when you change a field</mark>. To get a new separator into an unchanged line, assign a field to itself: <code>$1=$1</code>.</p>
+</notes>
+<worked><goal>Change separators and use the counters.</goal>
+<step><cmd>awk 'BEGIN {OFS=","} {print $2, $4}' employees.txt | head -n 2</cmd>The comma in <code>print</code> stands for OFS.</step>
+<step><cmd>awk 'BEGIN {OFS=","} {$1=$1; print}' employees.txt | head -n 2</cmd>The whole line, with commas.</step>
+<step><cmd>awk -F, 'BEGIN {OFS="\t"} NR &gt; 1 {$1=$1; print}' scores.csv | head -n 2</cmd>From commas to tabs.</step>
+<step><cmd>awk '{print FILENAME, FNR, NR}' docs/todo.txt docs/readme.md | tail -n 2</cmd>FNR starts again with each file. NR counts on.</step>
+<step><cmd>awk 'BEGIN {print ENVIRON["USER"]; print 10 / 3}'</cmd>A program with only BEGIN needs no input. awk can calculate with decimals.</step>
+</worked>
+<trap><bad>awk '{FS=","; print $1}' f</bad><good>awk 'BEGIN{FS=","} {print $1}' f</good>In the first version, line 1 has already been cut when FS is set.</trap>
+<trap><b><code>-F ' '</code> and <code>-F '[ ]'</code> are different.</b> A plain space means any amount of white space. In brackets it is exactly one space.</trap>
+<take>FS cuts, OFS joins, and $1=$1 makes awk join again.</take>
+<ask><q>Two files with 3 lines each. What are NR and FNR on the last line?</q><opt>3 and 3</opt><opt ok>6 and 3</opt><opt>3 and 6</opt><opt>6 and 6</opt><why>NR counts all lines. FNR starts again in every file.</why></ask>
+</lesson>
+
+<lesson id="awk/vars">
+<h>Sums, counts and arrays</h>
+<sum>Remember something from line to line, and print it at the end.</sum>
+<picture>Counting votes. For each slip you make a mark next to the name. Only when the box is empty do you read out the result.</picture>
+<notes>
+<p>Variables need no declaration. They start as 0, or as empty text. The usual plan is: <mark>collect in the middle, print in END</mark>.</p>
+<pre class="diagram">{ sum += $4 }        for every line
+END { print sum }    once, at the end</pre>
+<h3>Arrays with any index</h3>
+<p>The index of an awk array can be a word. That makes counting very short:</p>
+<pre class="diagram">{ count[$3]++ }
+END { for (k in count) print k, count[k] }</pre>
+<p>The order of <code>for … in</code> is not defined, so pipe the output through <code>sort</code>. <code>if (k in count)</code> asks whether an index exists, <code>delete count[k]</code> removes it.</p>
+<h3>Values from the shell</h3>
+<p><code>awk -v min=50000 '$4 &gt; min'</code>. The shell cannot see into the single quotes, and <code>-v</code> is the clean way in.</p>
+<h3>Control</h3>
+<p><code>if (…) … else …</code>, <code>for (i=1; i&lt;=NF; i++)</code>, <code>while</code>, and the short form <code>test ? yes : no</code>. <code>next</code> goes on with the next line.</p>
+</notes>
+<worked><goal>Totals, averages and groups.</goal>
+<step><cmd>awk '{s += $4} END {print s, s / NR}' employees.txt</cmd>Sum and average of all salaries.</step>
+<step><cmd>awk '{n[$3]++; s[$3] += $4} END {for (d in n) print d, n[d], s[d] / n[d]}' employees.txt | sort</cmd>Per department: how many, and the average.</step>
+<step><cmd>awk '$4 &gt; max {max = $4; who = $2} END {print who, max}' employees.txt</cmd>The highest value, and who has it.</step>
+<step><cmd>awk '!seen[$0]++' fruits.txt</cmd>Each line only the first time. The order stays, and no sort is needed.</step>
+<step><cmd>awk -v min=55000 '{print $2, ($4 &gt; min ? "high" : "low")}' employees.txt | head -n 3</cmd>A value from outside, and a short if.</step>
+</worked>
+<trap><b>If all values are negative, <code>max</code> stays empty</b>, because it starts as 0. Begin with the first line: <code>NR==1 || $4 &gt; max</code></trap>
+<trap><b>Forgotten heading.</b> In a CSV file, line 1 is counted too. Add <code>NR &gt; 1</code>.</trap>
+<take>Collect in the middle, print in END, and use a word as the index to group.</take>
+<ask><q>What does  awk '{c[$1]++} END{print c["10.0.0.5"]}' access.log  print?</q><opt>The first line with this address</opt><opt ok>How many lines begin with this address</opt><opt>The number of addresses</opt><opt>10.0.0.5</opt><why>Every line adds one to the box with its own address.</why></ask>
+<ask><q>Why does !seen[$0]++ print a line only once?</q><opt>It sorts the lines</opt><opt>++ deletes the line</opt><opt ok>The count is 0 the first time, and !0 is true</opt><opt>seen is a built-in list</opt><why>The old value is tested before ++ adds one. From the second time on it is not 0 any more.</why></ask>
+</lesson>
+
+<lesson id="awk/funcs">
+<h>Functions and pretty printing</h>
+<sum>Work with text and numbers inside a field, and line up the result in neat columns.</sum>
+<picture>A workshop with a saw, a ruler and a stamp: split cuts, length measures, printf prints everything in its place.</picture>
+<notes>
+<table class="t"><tr><td><code>length(s)</code></td><td>number of characters</td></tr><tr><td><code>substr(s, 2, 3)</code></td><td>3 characters from position 2</td></tr><tr><td><code>index(s, t)</code></td><td>where is t in s? 0 if it is not there</td></tr><tr><td><code>split(s, a, ",")</code></td><td>cut s into the array a, gives the number of pieces</td></tr><tr><td><code>sub(/x/, "y")</code></td><td>replace the first match</td></tr><tr><td><code>gsub(/x/, "y")</code></td><td>replace all, gives the number</td></tr><tr><td><code>match(s, /x/)</code></td><td>sets <code>RSTART</code> and <code>RLENGTH</code></td></tr><tr><td><code>toupper(s)</code>, <code>tolower(s)</code></td><td>change case</td></tr><tr><td><code>int(x)</code>, <code>sqrt(x)</code>, <code>rand()</code></td><td>numbers</td></tr></table>
+<p>Without a third argument, <code>sub</code> and <code>gsub</code> work on the whole line. Positions start at <b>1</b>, not at 0 as in the shell.</p>
+<h3>printf</h3>
+<p><code>%s</code> text, <code>%d</code> whole number, <code>%.2f</code> two decimals, <code>%10s</code> ten wide, <code>%-10s</code> ten wide and to the left, <code>%03d</code> filled with zeros. <mark>You must write the <code>\n</code> yourself.</mark></p>
+<h3>Your own</h3>
+<p><code>function twice(x) { return 2 * x }</code>. Functions can live in a file of their own: <code>awk -f mylib.awk -f main.awk data</code>. With <code>#!/usr/bin/awk -f</code> in the first line, a file becomes a command.</p>
+</notes>
+<worked><goal>Make a tidy table and take text apart.</goal>
+<step><cmd>awk '{printf "%-8s %8d\n", $2, $4}' employees.txt | head -n 3</cmd>Names to the left, numbers to the right.</step>
+<step><cmd>awk -F@ '$1 &amp;&amp; $2 {print toupper(substr($1, 1, 1)) substr($1, 2), length($2)}' emails.txt</cmd>First letter as a capital, then the length of the domain.</step>
+<step><cmd>awk '{n = split($7, a, "/"); print $6, n, a[1]}' access.log | head -n 2</cmd><code>HTTP/1.1</code> cut at the slash.</step>
+<step><cmd>awk '{k += gsub(/a/, "A")} END {print k " letters changed"; print}' fruits.txt</cmd>gsub tells you how many it has replaced.</step>
+<step><cmd>awk 'function grade(m) { return m &gt;= 90 ? "S" : m &gt;= 70 ? "A" : "B" }
+BEGIN {FS=","} NR &gt; 1 {print $1, grade($3)}' scores.csv | head -n 3</cmd>A function of your own.</step>
+</worked>
+<trap><b>gsub does not return the new text.</b> <code>x = gsub(/a/, "b")</code> puts a number into x. The change is made in the line itself.</trap>
+<trap><b>No space between the name and the bracket</b> when you call your own function: <code>grade($3)</code>, not <code>grade ($3)</code>.</trap>
+<take>Positions start at 1, gsub returns a count, printf needs \n.</take>
+<ask><q>What does  substr("linux", 2, 3)  give?</q><opt>lin</opt><opt ok>inu</opt><opt>nux</opt><opt>in</opt><why>awk counts from 1. Position 2 is the i, and three characters are taken.</why></ask>
+<ask><q>printf "%05.1f\n", 3.14159  prints what?</q><opt>3.1</opt><opt>00003</opt><opt ok>003.1</opt><opt>3.14159</opt><why>One decimal, five characters wide in all, filled with zeros at the front.</why></ask>
+</lesson>
+
+<lesson id="awk/real">
+<h>awk at work: a log report</h>
+<sum>Put it all together: from a raw server log to a report.</sum>
+<picture>A shoebox full of receipts, and an accountant who hands you one page: total, by shop, most expensive.</picture>
+<notes>
+<p>A line of a web server's log has a fixed shape. First number the fields:</p>
+<pre class="diagram">192.168.1.10 - - [07/Oct/2026:10:01:12] "GET /index.html HTTP/1.1" 200 1043
+$1           $2 $3 $4                    $5   $6          $7        $8  $9</pre>
+<p>Now each question is one line. <mark>Always look at one line of the data first</mark> and count the fields. In other log formats the numbers are different.</p>
+<h3>awk or a pipe?</h3>
+<p>Counting one thing: <code>cut | sort | uniq -c</code> is fine. As soon as you need a sum, an average or a condition on a column, awk is shorter.</p>
+<h3>In a shell script</h3>
+<p>An awk program may stretch over several lines inside the single quotes, or be stored in a file. Since both awk and the shell use <code>$</code>, pass values with <code>-v</code>.</p>
+</notes>
+<worked><goal>Write a small report about access.log.</goal>
+<step><cmd>awk '{c[$8]++} END {for (s in c) print s, c[s]}' access.log | sort</cmd>How many answers of each status?</step>
+<step><cmd>awk '$8 &gt;= 400 {print $1, $6, $8}' access.log</cmd>What went wrong, and for whom?</step>
+<step><cmd>awk '{b[$1] += $9} END {for (ip in b) print b[ip], ip}' access.log | sort -rn | head -n 2</cmd>Who took the most data?</step>
+<step><cmd>awk '{split($4, t, ":"); h[t[2]]++} END {for (x in h) print x ":00", h[x]}' access.log | sort</cmd>Requests per hour. The time sits inside field 4, so it is cut again at the colons.</step>
+<step><cmd>awk '{n++; b += $9} $8 &gt;= 400 {e++} END {printf "%d requests, %d errors (%.0f%%), %.1f KB\n", n, e, e / n * 100, b / 1024}' access.log</cmd>The summary in one line. <code>%%</code> prints a percent sign.</step>
+</worked>
+<trap><b>A field that you count wrongly still gives output</b>, only the wrong one. Check with <code>awk '{print $8; exit}'</code>.</trap>
+<take>Look at one line, number its fields, then ask.</take>
+<ask><q>Which line prints the total of field 9 for status 200 only?</q><opt>awk '{s+=$9} END{print s}'</opt><opt ok>awk '$8==200{s+=$9} END{print s}'</opt><opt>awk '$8=200{s+=$9} END{print s}'</opt><opt>awk 'END{s+=$9; print s}'</opt><why>The pattern chooses the lines, the action adds. A single = would assign and not compare.</why></ask>
+</lesson>

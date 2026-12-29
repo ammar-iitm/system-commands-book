@@ -1,0 +1,87 @@
+/* The look: the Ubuntu desktop. A deep aubergine column stands on the left like the dock, the page lies next to it like a
+   white window with round corners, and Ubuntu orange marks what you can press and where you are. The terminal uses the
+   real Ubuntu terminal colours. Everything else is quiet: wide margins, light headings, hairlines instead of boxes, and
+   one coloured thing at a time. A hairline fills with colour as you get further. Green and red only mean right and wrong.
+   Three page colours (light, dark, reading) set the same names, so a component never needs its own dark version. */
+:root{
+  color-scheme:light;
+  --bg:#ffffff;--panel:#ffffff;--ink:#241a21;--ink2:#665a62;--line:#ece5ea;--code-bg:#f5f0f3;
+  --band:#f8f2f6;--cover:#f7eff4;--rail:#faf7f9;--hole:#d8c8d2;--accent:#c23c10;--accent-soft:#fdebe4;--on-accent:#ffffff;--accent2:#77216f;
+  --pop:#e95420;--btn:#d04512;--btn-ink:#fff;--bar-accent:#ff9a6e;--bar:#2c001e;--bar2:#3b0a2b;
+  --ok:#0e7a2a;--ok-soft:#e8f5ea;--bad:#b3261e;--mark:#ffd9b8;--warn:#7d5700;--lift:44 0 30;
+  --sans:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Noto Sans",sans-serif;
+  --title:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,"Noto Sans",sans-serif;
+  --mono:"Cascadia Code","Cascadia Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --serif:Charter,"Bitstream Charter","Sitka Text",Cambria,Georgia,serif;
+  --read:1;--tb:3rem;--side:17rem;--lh:1.65rem;--r:.6rem;--soft:.2s cubic-bezier(.2,.7,.3,1);
+  --quiet:color-mix(in srgb,var(--code-bg) 55%,var(--bg));
+  --t-bg:#300a24;--t-bar:#3d1430;--t-ink:#f4ecf1;--t-dim:#bda4b4;--t-line:#54294a;--t-green:#8ae234;--t-blue:#8fb8ea;--t-red:#ff8f85;--t-sand:#f5c08a;
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#1a1217;--panel:#21171d;--ink:#ebe3e7;--ink2:#b3a4ad;--line:#33272f;--code-bg:#2d1d28;
+  --band:#271923;--cover:#2b1b26;--rail:#180e15;--hole:#523b4a;--accent:#ff9466;--accent-soft:#3d2119;--on-accent:#2a0f04;--accent2:#e0a3d6;
+  --ok:#8bd68f;--ok-soft:#1d3322;--bad:#ff9d92;--mark:#6b3a14;--warn:#f0c070;--bar:#260419;--bar2:#350d27;--t-bg:#260a1d;--t-bar:#321127;
+}
+:root[data-theme="reading"]{
+  --bg:#f5f1ee;--panel:#faf7f5;--ink:#33272d;--ink2:#675a5f;--line:#ddd2cc;--code-bg:#ebe4df;
+  --band:#ece4e0;--cover:#ebe1de;--rail:#efe9e5;--hole:#c9b9b2;--accent:#a3360f;--accent-soft:#f3dfd5;--bar:#46203a;--bar2:#552b47;
+}
+/* the dark side column sets its own ink; whatever opens out of it goes back to the colours of the page */
+:root{--p-bg:var(--bg);--p-panel:var(--panel);--p-ink:var(--ink);--p-ink2:var(--ink2);--p-line:var(--line);--p-hole:var(--hole);--p-accent:var(--accent);--p-code:var(--code-bg);--p-soft:var(--accent-soft)}
+.rail{--bg:var(--bar);--panel:rgb(255 255 255/.12);--ink:#fff;--ink2:rgb(255 255 255/.74);--line:rgb(255 255 255/.16);--hole:rgb(255 255 255/.26);--accent:var(--bar-accent);--accent2:var(--bar-accent);--code-bg:rgb(255 255 255/.12);--accent-soft:rgb(255 255 255/.1);color:var(--ink)}
+.rail :is(.drop,#results){--bg:var(--p-bg);--panel:var(--p-panel);--ink:var(--p-ink);--ink2:var(--p-ink2);--line:var(--p-line);--hole:var(--p-hole);--accent:var(--p-accent);--code-bg:var(--p-code);--accent-soft:var(--p-soft);color:var(--ink)}
+
+/* ---------- Base ---------- */
+*{box-sizing:border-box}
+/* a code font may draw <= as one sign; in a command every character counts */
+*,*::before,*::after{font-variant-ligatures:no-contextual!important}
+[hidden]{display:none!important}
+html{font-size:calc(clamp(100%,90% + .12vw,125%)*var(--read));scroll-behavior:smooth;scroll-padding-top:calc(var(--tb) + 1.5rem);scrollbar-color:var(--hole) transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.65 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-underline-offset:.2em;text-decoration-thickness:1px}
+button{font:inherit;color:inherit;cursor:pointer}
+a,button,.card,input,.svgi{transition:background-color var(--soft),border-color var(--soft),color var(--soft),box-shadow var(--soft)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;scroll-behavior:auto!important}}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+code,kbd,pre{font-family:var(--mono);font-variant-ligatures:none}
+code{background:var(--code-bg);padding:.1em .35em;border-radius:.25rem;font-size:.88em;overflow-wrap:anywhere}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:.3rem;padding:.05em .4em;font-size:.82em;white-space:nowrap}
+pre{margin:1rem 0;overflow-x:auto;font-size:.86rem;line-height:var(--lh)}
+h1,h2,h3,h4{font-family:var(--title);line-height:1.2;text-wrap:balance;letter-spacing:-.012em}
+h1{font-size:clamp(2rem,1.4rem + 2vw,3rem);font-weight:480;margin:.15em 0 .4em;letter-spacing:-.025em;line-height:1.12}
+h2{font-size:1.5rem;font-weight:560;margin:2.6rem 0 .8rem}
+h3{font-size:1.12rem;font-weight:600;margin:1.9rem 0 .4rem}
+h4{font-size:1rem;margin:1.2rem 0 .3rem}
+.lede{font-size:1.16rem;line-height:1.55;color:var(--ink2);max-width:58ch;margin:0 0 1.4rem}
+.lede.sm{font-size:1rem}.tiny{font-size:.88rem;color:var(--ink2);margin:.3em 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.svgi{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-.2em}
+.row{display:flex;gap:.6rem 1rem;align-items:center;flex-wrap:wrap}.spacer{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.25rem;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);border-radius:var(--r);padding:.4rem 1rem;font-weight:600;line-height:1.3;text-decoration:none}
+.btn:hover{background:color-mix(in srgb,var(--accent) 86%,var(--ink))}
+.btn.ghost{background:var(--panel);border-color:var(--line);color:var(--ink);font-weight:500}.btn.ghost:hover{border-color:var(--accent);color:var(--accent)}
+.plain{display:inline-flex;align-items:center;gap:.4rem;border:0;background:none;padding:.35rem 0;color:var(--accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.25em}
+.ib{display:grid;place-items:center;width:2.25rem;height:2.25rem;border:0;border-radius:var(--r);background:none;color:var(--ink2);flex:none}.ib:hover{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--ink)}
+.btn[disabled]{opacity:.45;cursor:default}
+.link{background:none;border:0;padding:.3rem 0;color:var(--accent);text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:1px;text-align:left}
+.badge{font-size:.86rem;color:var(--ink2)}.badge.ok{color:var(--ok);font-weight:600}.badge .svgi{display:none}
+textarea,input[type=text],input:not([type]),select{max-width:100%;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:var(--r);padding:.5rem .75rem;font:.95rem var(--sans)}
+textarea,.pg input[type=text]{font:.9rem/1.6 var(--mono)}
+textarea{width:100%;min-height:10rem;resize:vertical}
+input[type=checkbox]{accent-color:var(--accent);width:1.05em;height:1.05em;flex:none}
+
+
+/* ---------- A command and what it prints. ---------- */
+.paper{position:relative;border-radius:.75rem;background:var(--quiet);overflow:hidden}.panel .paper{background:var(--bg)}
+.cmdl{display:flex;align-items:flex-start;gap:.75rem;padding:.75rem 1.1rem}
+.cmdl code,.cmdl input{flex:1;min-width:0;background:none;border:0;padding:0;border-radius:0;font:600 .92rem/var(--lh) var(--mono);color:var(--ink);white-space:pre-wrap}
+.cmdl::before{content:"$";font:600 .92rem/var(--lh) var(--mono);color:var(--accent)}
+.cmdl.keys::before{content:none}.cmdl.keys code{flex:none;border:1px solid var(--line);border-bottom-width:2px;border-radius:.3rem;padding:0 .55rem}
+.paper pre,.exout,.out,.qcode,.pv-out,.pres pre,pre.diagram,.codebox pre,.tcmd,.dcmd,.cmdline{
+  margin:0;padding:0 1.1rem;font:.86rem/var(--lh) var(--mono);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;background:none}
+.paper .cmdl+pre{padding-bottom:.85rem;margin-top:-.25rem;color:var(--ink2)}
+.e{color:var(--bad)}.none{color:var(--ink2);font-family:var(--sans)}
+pre.diagram,.codebox pre{white-space:pre;overflow-x:auto;padding:.85rem 1.1rem;border-radius:.75rem;background:var(--quiet);margin:1.4rem 0}
+.qcode,.out,.pres pre,.tcmd,.dcmd,.cmdline{padding-block:.6rem;border-radius:.6rem;background:var(--quiet)}
+.tcmd,.dcmd{display:block;margin:.5rem 0;white-space:pre-wrap}.cmdline code{background:none;padding:0;font-size:inherit}

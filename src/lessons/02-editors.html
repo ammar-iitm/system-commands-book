@@ -1,0 +1,156 @@
+<lesson id="editors/why">
+<h>Why edit text in a terminal?</h>
+<sum>On a server there is no mouse and no VS Code window. You need one editor that always works.</sum>
+<picture>You can cook in your own kitchen with every gadget. In a friend's kitchen you need to manage with one knife. A terminal editor is that knife: it is there on every machine.</picture>
+<notes>
+<p>Most Linux machines are far away. You reach them through text, so the editor has to live in the terminal too. And on Linux almost <mark>every setting is a plain text file</mark>, so editing text is how you change anything.</p>
+<table class="t"><tr><th>Editor</th><th>In one line</th><th>Use it when</th></tr>
+<tr><td><code>nano</code></td><td>Type and go. The shortcuts are shown at the bottom.</td><td>You want to change one line and leave</td></tr>
+<tr><td><code>vim</code></td><td>Keys are commands until you ask to type.</td><td>You edit a lot, or nothing else is installed</td></tr>
+<tr><td><code>emacs</code></td><td>Many key combinations with Ctrl, and endlessly extendable.</td><td>You want one program for everything</td></tr>
+<tr><td><code>ed</code></td><td>Edits by line, shows nothing by itself.</td><td>You want to understand <code>vim</code> and <code>sed</code></td></tr></table>
+<h3>How to open a file</h3>
+<p>All of them work the same way: the editor's name, then the file. If the file does not exist, it is created when you save.</p>
+<h3>Which one opens by itself?</h3>
+<p>Some commands open an editor for you, for example <code>git commit</code> and <code>crontab -e</code>. They look at the variable <code>EDITOR</code>. To make them use nano, put <code>export EDITOR=nano</code> in <code>~/.bashrc</code>.</p>
+</notes>
+<trap><b>Editors work on a copy in memory.</b> Until you save, the file on the disk has not changed. If the connection drops, unsaved text is gone.</trap>
+<trap><b>Files of the system belong to root.</b> For something in <code>/etc</code> you need <code>sudo nano file</code>. Otherwise you can type as much as you like, but not save.</trap>
+<take>Learn nano to survive and vim to be fast. One of them is on every machine.</take>
+<ask><q>Why do servers rarely have a graphical editor?</q><opt>Linux cannot show windows</opt><opt ok>They are reached over the network as text, without a screen</opt><opt>Graphical editors cannot save files</opt><opt>Servers have no files to edit</opt><why>There is nobody sitting at the machine. A terminal editor works over any connection.</why></ask>
+</lesson>
+
+<lesson id="editors/ed">
+<h>ed: the editor that explains the others</h>
+<sum>It shows no page, only answers to your commands. Learn six of them and vim and sed look familiar.</sum>
+<picture>Editing by phone. You cannot see the paper, so you say: "Read me line 2. Now change the word cat to dog. Save it."</picture>
+<notes>
+<p><code>ed</code> was written in 1969 for printing terminals. Paper was slow, so it prints <mark>only what you ask for</mark>. A command is an address followed by one letter:</p>
+<pre class="diagram">2,3      p
+address  command
+lines 2 to 3, print them</pre>
+<table class="t"><tr><th>Address</th><th>Means</th></tr>
+<tr><td><code>5</code></td><td>line 5</td></tr><tr><td><code>2,4</code></td><td>lines 2 to 4</td></tr><tr><td><code>$</code></td><td>the last line</td></tr><tr><td><code>.</code></td><td>the current line</td></tr><tr><td><code>,</code></td><td>every line</td></tr><tr><td><code>/word/</code></td><td>the next line that contains the word</td></tr></table>
+<h3>It has two modes</h3>
+<p>After <code>a</code> (append), <code>i</code> (insert) or <code>c</code> (change), everything you type is text. A line with <mark>only a dot</mark> brings you back to commands. This is the ancestor of vim's Esc key.</p>
+<h3>Where it lives on</h3>
+<ul><li><code>vim</code>: type <code>:</code> and you are writing ed commands. <code>:2,4d</code> and <code>:w</code> come from here.</li>
+<li><code>sed</code>: the same commands, run over a file without opening it.</li>
+<li><code>grep</code>: named after the ed command <code>g/re/p</code>, "globally find this regular expression and print".</li></ul>
+</notes>
+<worked><goal>Open a shopping list, look at it, fix a word, add a line and save.</goal>
+<step><cmd>ed list.txt</cmd><out>27</out>The only answer is a number: the file has 27 characters.</step>
+<step><keys>,n</keys><out>1	milk
+2	bred
+3	rice
+4	tomatoes</out>Every line, with numbers. <code>,p</code> would print them without.</step>
+<step><keys>2s/bred/bread/</keys><out></out>On line 2, substitute one word by another. No answer means it worked.</step>
+<step><keys>$a</keys><out>sugar
+.</out>Append after the last line. Type the text, then a dot on its own line to stop.</step>
+<step><keys>w</keys><out>34</out>Write the file. It has 34 characters now.</step>
+<step><keys>q</keys><out></out>Quit.</step>
+</worked>
+<trap><b>A single <code>?</code> is the error message.</b> It means "I did not understand" or "you have not saved". Type <code>h</code> for the reason.</trap>
+<trap><b>If commands turn up inside your text, you are still in input mode.</b> Type a line with only <code>.</code> to leave it.</trap>
+<take>Address, then a letter. That one idea runs through ed, vim and sed.</take>
+<ask><q>What does 3,5d  do in ed?</q><opt>Prints lines 3 to 5</opt><opt ok>Deletes lines 3 to 5</opt><opt>Deletes 5 lines from line 3</opt><opt>Goes to line 35</opt><why>The address is a range from line 3 to line 5, and d stands for delete.</why></ask>
+<ask><q>You are adding text with a. How do you get back to commands?</q><opt>Press Esc</opt><opt>Type q</opt><opt ok>Type a line with only a dot</opt><opt>Press Ctrl+D twice</opt><why>In ed the dot ends input. In vim the Esc key does the same job.</why></ask>
+</lesson>
+
+<lesson id="editors/vim">
+<h>vim: understand the modes</h>
+<sum>The same key does different things in different modes. Once you see that, vim stops being scary.</sum>
+<picture>A car's gear lever. The same pedal moves you forward or backward depending on the gear. In vim, <kbd>d</kbd> writes a "d" in one mode and deletes in another.</picture>
+<notes>
+<p>You read and change code far more than you type new text. So vim starts in a mode where <mark>keys are commands</mark>, and you switch to typing only when you need it.</p>
+<table class="t"><tr><th>Mode</th><th>What keys do</th><th>How to get there</th></tr>
+<tr><td>Normal</td><td>move, delete, copy, paste</td><td><kbd>Esc</kbd>, from anywhere</td></tr>
+<tr><td>Insert</td><td>write text</td><td><kbd>i</kbd>, <kbd>a</kbd> or <kbd>o</kbd></td></tr>
+<tr><td>Command line</td><td>save, quit, replace</td><td><kbd>:</kbd></td></tr>
+<tr><td>Visual</td><td>select text</td><td><kbd>v</kbd>, or <kbd>V</kbd> for whole lines</td></tr></table>
+<h3>Three ways to start typing</h3>
+<ul><li><kbd>i</kbd>: <b>i</b>nsert before the cursor.</li><li><kbd>a</kbd>: <b>a</b>ppend after the cursor.</li><li><kbd>o</kbd>: <b>o</b>pen a new line below.</li></ul>
+<h3>Four ways to leave</h3>
+<table class="t"><tr><td><code>:w</code></td><td>write (save) and stay</td></tr><tr><td><code>:q</code></td><td>quit, if nothing is unsaved</td></tr><tr><td><code>:wq</code></td><td>save and quit</td></tr><tr><td><code>:q!</code></td><td>quit and throw the changes away</td></tr></table>
+</notes>
+<worked><goal>Open a note, add a line, and save it.</goal>
+<step><cmd>vim todo.txt</cmd><out>buy milk
+call home
+~
+~
+"todo.txt" 2L, 19B</out>You are in Normal mode. The <code>~</code> signs are not text: they mark lines after the end of the file.</step>
+<step><keys>o</keys><out>buy milk
+_
+call home
+-- INSERT --</out>Open a new line below the cursor. The bottom line now says INSERT, so your keys will write text.</step>
+<step><keys>pay fees</keys><out>buy milk
+pay fees
+call home
+-- INSERT --</out>Type as in any editor.</step>
+<step><keys>Esc</keys><out>buy milk
+pay fees
+call home</out>Back to Normal mode. INSERT has disappeared from the bottom.</step>
+<step><keys>:wq</keys><out>"todo.txt" 3L, 28B written</out>Type a colon, then <code>wq</code>, then Enter: write and quit.</step>
+</worked>
+<trap><b>Lost? Press <kbd>Esc</kbd>.</b> It always takes you to Normal mode, and pressing it twice does no harm.</trap>
+<trap><bad>:q</bad><good>:q!</good>"No write since last change" means that you have unsaved text. Save it with <code>:wq</code>, or give it up with <code>:q!</code>.</trap>
+<take>Esc for commands, i to type, :wq to save and leave.</take>
+<ask><q>You opened vim, typed "dd" and a line disappeared. Why?</q><opt>vim is broken</opt><opt>The file is read-only</opt><opt ok>You were in Normal mode, where dd deletes a line</opt><opt>You were in Insert mode</opt><why>Keys are commands in Normal mode. Press u to undo, then i to start typing.</why></ask>
+<ask><q>Which keys save the file and quit?</q><opt ok>Esc, then :wq</opt><opt>Ctrl+S</opt><opt>Esc, then :q!</opt><opt>:w only</opt><why>w writes and q quits. :q! would quit without saving.</why></ask>
+</lesson>
+
+<lesson id="editors/vimedit">
+<h>vim: edit like you speak</h>
+<sum>Commands are small sentences: a verb, a number, a thing. You combine them instead of memorising a list.</sum>
+<picture>"Delete two words." "Change this word." In vim those sentences are <code>d2w</code> and <code>cw</code>.</picture>
+<notes>
+<h3>Learn the verbs and the things</h3>
+<table class="t"><tr><th>Verb</th><th></th><th>Thing</th><th></th></tr>
+<tr><td><code>d</code></td><td>delete (cut)</td><td><code>w</code></td><td>to the next word</td></tr>
+<tr><td><code>y</code></td><td>yank (copy)</td><td><code>$</code></td><td>to the end of the line</td></tr>
+<tr><td><code>c</code></td><td>change: delete, then type</td><td><code>0</code></td><td>to the start of the line</td></tr></table>
+<p>Any verb goes with any thing: <code>dw</code>, <code>d$</code>, <code>y$</code>, <code>c0</code>. Put a number in front to repeat: <code>d3w</code>. <mark>Double the verb to use the whole line</mark>: <code>dd</code>, <code>yy</code>, <code>cc</code>.</p>
+<h3>The rest you need every day</h3>
+<table class="t"><tr><td><code>p</code></td><td>put (paste) what you cut or copied</td></tr><tr><td><code>x</code></td><td>delete one character</td></tr><tr><td><code>u</code></td><td>undo; <kbd>Ctrl</kbd> <kbd>R</kbd> does it again</td></tr><tr><td><code>gg</code>, <code>G</code></td><td>go to the top, to the bottom</td></tr><tr><td><code>/word</code></td><td>search; <code>n</code> jumps to the next match</td></tr></table>
+<h3>Replace everywhere</h3>
+<pre class="diagram">:%s/old/new/g
+ %      every line of the file
+ s      substitute
+ g      every match on the line, not only the first</pre>
+<p>Add <code>c</code> at the end (<code>gc</code>) and vim asks you at every match.</p>
+</notes>
+<trap><b>Cut and delete are the same thing.</b> <code>dd</code> keeps the line, so <code>dd</code> then <code>p</code> moves it. Deleting something else first replaces what you kept.</trap>
+<trap><bad>:s/a/b/</bad><good>:%s/a/b/g</good>Without <code>%</code> only the current line is changed, and without <code>g</code> only the first match on it.</trap>
+<take>Verb plus thing: d w deletes a word, y $ copies to the end, and a doubled verb means the line.</take>
+<ask><q>How do you move a line down by one?</q><opt>yy, then p</opt><opt ok>dd, then p</opt><opt>dw, then u</opt><opt>x, then p</opt><why>dd cuts the line and p puts it below the line where the cursor is now. yy would leave the original in place.</why></ask>
+<ask><q>What does d$ do?</q><opt>Deletes the last line</opt><opt>Deletes a price</opt><opt>Deletes the whole file</opt><opt ok>Deletes from the cursor to the end of the line</opt><why>d is the verb and $ is the thing: up to the end of the line.</why></ask>
+</lesson>
+
+<lesson id="editors/nano">
+<h>nano and emacs</h>
+<sum>nano tells you its shortcuts on the screen. emacs uses sequences of keys. Both let you type straight away.</sum>
+<picture>nano is a lift with labelled buttons. You do not need lessons, only to know that <code>^</code> on a label means the Ctrl key.</picture>
+<notes>
+<h3>nano</h3>
+<p>Start it with <code>nano file</code> and type. The two lines at the bottom list the shortcuts, where <mark><code>^</code> means Ctrl</mark> and <code>M-</code> means Alt.</p>
+<table class="t"><tr><td><kbd>Ctrl</kbd> <kbd>O</kbd></td><td>write <b>o</b>ut (save), then Enter to accept the name</td></tr><tr><td><kbd>Ctrl</kbd> <kbd>X</kbd></td><td>e<b>x</b>it; it asks if something is unsaved</td></tr><tr><td><kbd>Ctrl</kbd> <kbd>W</kbd></td><td>find (<b>w</b>here is)</td></tr><tr><td><kbd>Ctrl</kbd> <kbd>K</kbd></td><td>cut the line</td></tr><tr><td><kbd>Ctrl</kbd> <kbd>U</kbd></td><td><b>u</b>ncut: paste it here</td></tr></table>
+<h3>emacs</h3>
+<p>Here <code>C-x</code> means "hold Ctrl and press x", and <code>M-x</code> means Alt and x. Many commands are two steps, such as <code>C-x</code> then <code>C-s</code>. Start it with <code>emacs -nw file</code> to stay in the terminal.</p>
+<table class="t"><tr><td><code>C-x C-s</code></td><td>save</td></tr><tr><td><code>C-x C-c</code></td><td>quit</td></tr><tr><td><code>C-g</code></td><td>cancel what you started</td></tr><tr><td><code>C-s</code></td><td>search</td></tr><tr><td><code>C-k</code>, <code>C-y</code></td><td>cut to the end of the line, paste</td></tr></table>
+</notes>
+<worked><goal>Change one setting on a server with nano.</goal>
+<step><cmd>nano settings.conf</cmd><out>  GNU nano 7.2          settings.conf
+port=8000
+debug=true
+
+^G Help   ^O Write Out   ^W Where Is   ^K Cut
+^X Exit   ^R Read File   ^\ Replace    ^U Paste</out>The file is open and you can type at once. The last two lines are your help.</step>
+<step><keys>Ctrl W, then debug</keys><out>Search: debug</out>Jump to the word. In a long file this is faster than the arrow keys.</step>
+<step><keys>Ctrl O, then Enter</keys><out>[ Wrote 2 lines ]</out>After you have changed <code>true</code> to <code>false</code>, save under the same name.</step>
+<step><keys>Ctrl X</keys><out></out>Leave. You are back at the prompt.</step>
+</worked>
+<trap><b><kbd>Ctrl</kbd> <kbd>S</kbd> can freeze a terminal.</b> It is an old "stop sending" signal. If nothing reacts any more, press <kbd>Ctrl</kbd> <kbd>Q</kbd>.</trap>
+<trap><b>Stuck in emacs?</b> <code>C-g</code> cancels a half-typed command. Then <code>C-x C-c</code> quits.</trap>
+<take>In nano the help is on the screen: ^O saves, ^X leaves.</take>
+<ask><q>What does ^X at the bottom of nano mean?</q><opt>Type ^ and then X</opt><opt ok>Press Ctrl and X together</opt><opt>Press Shift and X</opt><opt>Delete the letter X</opt><why>The ^ sign is the usual short form for the Ctrl key.</why></ask>
+</lesson>
