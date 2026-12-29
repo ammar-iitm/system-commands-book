@@ -174,7 +174,7 @@ B: egrep ".*@.*\.(com|net)$" /home/user/emails.txt
 C: grep -v "\.org$" /home/user/emails.txt | grep "@"
 D: egrep "^[^@]+@[^ ]+\.(?!org)[a-z]{2,3}$" /home/user/emails.txt
 
-> A and B keep lines that look like an address and end in `.com` or `.net`, so every `.org` line is left out. D uses `(?!org)`, "not followed by org", which only `grep -P` understands. With `egrep` it is an error.
+> A and B keep lines that look like an address and end in `.com` or `.net`, so every `.org` line is left out. D uses `(?!org)`, "not followed by org", which only `grep -P` understands. With `egrep` it finds nothing, and newer versions also print a warning.
 ! C gives the same three lines for this file, but it never checks that a line looks like an email address: any line with an `@` would pass. The official answer is A and B.
 
 @ 3046-9
@@ -419,7 +419,7 @@ B) Script exits with error
 C) Script prints nothing
 D) Script sets DEBUG=1 automatically
 
-> `-eq` compares numbers, so both sides must be numbers. An unset variable gives an empty text, and Bash complains: `integer expression expected`. A safe way to write it is `"${DEBUG:-0}"`, which uses 0 when nothing is set.
+> `-eq` compares numbers, so both sides must be numbers. An unset variable gives an empty text, and Bash complains that it expected an integer. A safe way to write it is `"${DEBUG:-0}"`, which uses 0 when nothing is set.
 ! The message appears for that line only. The test counts as false and the script goes on, so it does not really stop. Among these options B is the closest, and it is the official answer.
 
 @ 3046-17

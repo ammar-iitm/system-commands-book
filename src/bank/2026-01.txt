@@ -867,7 +867,7 @@ B) Remote automatically merges
 C) Push rejected for non-fast-forward
 D) Both commits are appended linearly
 
-> The first push goes through. The second developer does not have that new commit, so accepting the push would lose it, and Git refuses with "non-fast-forward". The fix is `git pull`, solve any conflict, then push again. The remote never merges by itself.
+> The first push goes through. The second developer does not have that new commit, so accepting the push would lose it, and Git rejects it. That is called a non-fast-forward push, and the message often says `fetch first`. The fix is `git pull`, solve any conflict, then push again. The remote never merges by itself.
 
 @ 3001-16
 title: s/[0-9]*/N/ matches empty text

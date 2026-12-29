@@ -198,7 +198,7 @@ B: ^\([a-zA-Z0-9]\)\([a-zA-Z0-9]\)\([a-zA-Z0-9]\)\([a-zA-Z0-9]\)\4\3\2\1$
 C: ^[0-9A-Za-z]{8}$
 D: ^\(.\)\(.\)\(.\)\(.\).\4\3\2\1$
 
-> A palindrome reads the same from both ends. So remember the first four characters in four groups and ask for them again in the opposite order: `\4\3\2\1`. A and C would only check the length. D has one more `.` in the middle, which makes nine characters.
+> A palindrome reads the same from both ends. So remember the first four characters in four groups and ask for them again in the opposite order: `\4\3\2\1`. A and C ask for no such thing. In a basic expression a plain `{8}` is not even a count, it is just the text `{8}`. D has one more `.` in the middle, which makes nine characters.
 
 @ 3168-313
 title: Leap year script: false or exit code 1

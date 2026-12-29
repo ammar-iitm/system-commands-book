@@ -827,6 +827,7 @@ C: find /var/log -type f -mmin +10080 -size +5M
 D: find /var/log -mtime -7 -size -5M -type f
 
 > In `find`, `+` means more than and `-` means less than. A and B are the same tests in a different order. C counts in minutes: 7 × 24 × 60 = 10080. D has the signs the wrong way round and lists new, small files.
+! `-mtime +7` counts whole days, so a file must be at least 8 full days old. `-mmin +10080` already lists one that is 7 days and 2 minutes old. The two can differ by almost a day, but the official answer counts both.
 
 @ 3091-391
 title: Files left after gzip

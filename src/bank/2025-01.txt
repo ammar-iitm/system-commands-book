@@ -79,6 +79,7 @@ C: 2 * * 1-5 [ "$(date +\%d)" -gt 1 ] && [ "$(date +\%d)" -lt $(date -d "$(date 
 D: 2 * * 1-5 [ "$(date +\%d)" != "1" ] && [ "$(date +\%d)" != "31" ] && /home/user/backup.sh >> /var/log/backup.log
 
 > Count the time fields first: a crontab line needs five. C and D have only four, so they are out. A takes 31 as the last day, which is wrong for February, April and all the other shorter months. B works out the real last day: the first of this month, plus one month, minus one day. It also appends with `>>`.
+! In a real crontab every `%` needs a backslash, because cron turns a plain `%` into a new line. B has a plain `%m` in the middle, so cron would cut the command there. Write `\%Y-\%m-1` in your own crontab. B is still the official answer.
 
 @ 3132-28
 title: What a word count awk script does
@@ -241,6 +242,7 @@ C) list all the lines of file1 that do not match file2
 D) 0
 
 > `tee` writes the same text into file1 and file2. `diff` compares the two files, finds no difference and stays silent. It pays no attention to what comes through the pipe, because it was given two file names.
+! `diff` starts at the same moment as `tee`. If file1 and file2 do not exist yet, a real shell may say `No such file or directory`. Run the command a second time and it is silent. The official answer is B.
 
 @ 3132-36
 title: Swap first two CSV fields
